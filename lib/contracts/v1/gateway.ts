@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { ZodError } from 'zod'
 import {
   apiError,
+  productCreateInput,
   productIdParam,
+  productPatchInput,
   productQuery,
   productResponse,
   productsResponse,
@@ -120,10 +122,19 @@ export async function handleV1(
     ) {
       if (url.search) return error(400, 'VALIDATION_FAILED', 'Unknown query field')
       path = '/v1/admin/products'
-      const raw: unknown = await request.json()
-      if (typeof raw !== 'object' || raw === null || Array.isArray(raw))
-        return error(400, 'VALIDATION_FAILED', 'Object body required')
-      body = raw
+      body = productCreateInput.parse(await request.json())
+      responseSchema = productResponse
+    } else if (
+      method === 'PATCH' &&
+      segments.length === 3 &&
+      segments[0] === 'admin' &&
+      segments[1] === 'products'
+    ) {
+      const { id } = productIdParam.parse({ id: segments[2] })
+      if (url.search) return error(400, 'VALIDATION_FAILED', 'Unknown query field')
+      path = `/v1/admin/products/${id}`
+      body = productPatchInput.parse(await request.json())
+      responseSchema = productResponse
     } else return error(404, 'NOT_FOUND', 'Route not found')
   } catch (cause) {
     if (cause instanceof ZodError) {

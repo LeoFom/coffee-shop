@@ -14,7 +14,13 @@ require.extensions['.ts'] = (module, filename) => {
 }
 
 const { handleV1 } = require('../lib/contracts/v1/gateway.ts')
-const { productResponse, productsResponse, apiError } = require('../lib/contracts/v1/schema.ts')
+const {
+  productResponse,
+  productsResponse,
+  apiError,
+  productCreateInput,
+  productPatchInput,
+} = require('../lib/contracts/v1/schema.ts')
 const { averageCatalogPrice } = require('../lib/products/average-price.ts')
 const productId = randomUUID()
 const product = {
@@ -152,6 +158,62 @@ test('v1 BFF preserves structured API errors and cookie rotation', async () => {
   })
   assert.equal(unavailable.status, 503)
   assert.equal(apiError.safeParse(await unavailable.json()).success, true)
+})
+
+test('C2.2 BFF validates admin product create and revision-aware patch', async () => {
+  const calls = []
+  const backend = async (path, options) => {
+    calls.push({ path, options })
+    return Response.json(
+      { data: { ...product, currency: 'UAH' } },
+      { status: options.method === 'POST' ? 201 : 200 },
+    )
+  }
+  const createBody = {
+    name: 'Synthetic coffee',
+    category: 'Coffee',
+    priceMinor: 1234,
+    currency: 'UAH',
+    isActive: true,
+    coffeeDetails: { coffeeType: 'Beans', flavorNotes: ['floral'] },
+  }
+  const request = (method, segments, body) =>
+    new Request(`https://shop.example.test/api/v1/${segments.join('/')}`, {
+      method,
+      headers: { origin: 'https://shop.example.test', 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  assert.equal(productCreateInput.safeParse(createBody).success, true)
+  assert.equal(productPatchInput.safeParse({ expectedRevision: 0, name: 'Changed' }).success, true)
+  const created = await handleV1(
+    request('POST', ['admin', 'products'], createBody),
+    ['admin', 'products'],
+    backend,
+  )
+  assert.equal(created.status, 201)
+  assert.equal(calls[0].path, '/v1/admin/products')
+  assert.equal(calls[0].options.body.priceMinor, 1234)
+  const invalid = await handleV1(
+    request('POST', ['admin', 'products'], { ...createBody, stockQuantity: 8 }),
+    ['admin', 'products'],
+    backend,
+  )
+  assert.equal(invalid.status, 400)
+  assert.equal(calls.length, 1)
+  const changed = await handleV1(
+    request('PATCH', ['admin', 'products', productId], { expectedRevision: 0, name: 'Changed' }),
+    ['admin', 'products', productId],
+    backend,
+  )
+  assert.equal(changed.status, 200)
+  assert.equal(calls[1].path, `/v1/admin/products/${productId}`)
+  const invalidPatch = await handleV1(
+    request('PATCH', ['admin', 'products', productId], { expectedRevision: 0, stockQuantity: 5 }),
+    ['admin', 'products', productId],
+    backend,
+  )
+  assert.equal(invalidPatch.status, 400)
+  assert.equal(calls.length, 2)
 })
 
 test('v1 source copy matches pinned checksum', () => {
