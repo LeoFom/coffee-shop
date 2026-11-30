@@ -15,6 +15,7 @@ require.extensions['.ts'] = (module, filename) => {
 
 const { handleV1 } = require('../lib/contracts/v1/gateway.ts')
 const { productResponse, productsResponse, apiError } = require('../lib/contracts/v1/schema.ts')
+const { averageCatalogPrice } = require('../lib/products/average-price.ts')
 const productId = randomUUID()
 const product = {
   id: productId,
@@ -29,6 +30,8 @@ const product = {
   memberDiscountPercent: '0.00',
   stockQuantity: 1,
   isActive: true,
+  availableForPurchase: true,
+  revision: 0,
   coffeeDetails: null,
   createdAt: '2026-11-25T00:00:00.000Z',
   updatedAt: '2026-11-25T00:00:00.000Z',
@@ -55,6 +58,25 @@ test('v1 generated schema validates fixtures and rejects extra fields', () => {
     }).success,
     true,
   )
+})
+
+test('catalog average handles decimal JSON, mixed currencies and empty data', () => {
+  assert.equal(averageCatalogPrice([]), '—')
+  assert.equal(
+    averageCatalogPrice([
+      { price: '12.34', currency: 'UAH' },
+      { price: '12.35', currency: 'UAH' },
+    ]).includes('12,35'),
+    true,
+  )
+  assert.equal(
+    averageCatalogPrice([
+      { price: '12.34', currency: 'UAH' },
+      { price: '4.00', currency: 'USD' },
+    ]),
+    'Mixed currencies',
+  )
+  assert.equal(averageCatalogPrice([{ price: 'invalid', currency: 'UAH' }]), '—')
 })
 
 test('v1 BFF accepts only known routes, normalized queries and strict writes', async () => {

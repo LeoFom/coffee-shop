@@ -1,23 +1,20 @@
-'use client';
+'use client'
 
-import { useSelector } from 'react-redux';
-import DashboardCard from '../ui/DashboardCard';
-import { selectProducts } from '@/store/products/productSelectors';
+import { useSelector } from 'react-redux'
+import DashboardCard from '../ui/DashboardCard'
+import { selectProducts } from '@/store/products/productSelectors'
+import { averageCatalogPrice } from '@/lib/products/average-price'
 
 export default function ProductStats() {
-  const products = useSelector(selectProducts) ?? [];
-  const total = products.length;
-  const withDiscount = products.filter((product) => (product.discount ?? 0) > 0).length;
-  const averagePrice =
-    total === 0
-      ? 0
-      : products.reduce((sum, product) => sum + (product.price ?? 0), 0) / total;
+  const products = useSelector(selectProducts) ?? []
+  const total = products.length
+  const withDiscount = products.filter((product) => (product.discount ?? 0) > 0).length
 
   const stats = [
     { label: 'Total Products', value: String(total) },
     { label: 'With Discount', value: String(withDiscount) },
-    { label: 'Average Price', value: `$${averagePrice.toFixed(0)}` },
-  ];
+    { label: 'Average Price', value: averageCatalogPrice(products) },
+  ]
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -28,5 +25,5 @@ export default function ProductStats() {
         </DashboardCard>
       ))}
     </div>
-  );
+  )
 }
