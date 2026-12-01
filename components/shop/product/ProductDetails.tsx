@@ -1,21 +1,14 @@
 import ProductActions from './ProductActions'
 import ProductInfo from './ProductInfo'
-import { getProductsBySlug } from '@/lib/features/api/products/getProductsBySlug'
 import Image from 'next/image'
 import MyContainer from '@/ui/MyContainer'
-import { notFound } from 'next/navigation'
+import type { ProductsType } from '@/types/products.types'
 
 interface Props {
-  slug: string
+  product: ProductsType
 }
 
-export default async function ProductDetails({ slug }: Props) {
-  const product = await getProductsBySlug(slug)
-
-  if (!product) {
-    notFound()
-  }
-
+export default function ProductDetails({ product }: Props) {
   return (
     <div className="bg-brand-bg min-h-screen px-6 pt-20 pb-10">
       <MyContainer className="flex items-center justify-between gap-20">
