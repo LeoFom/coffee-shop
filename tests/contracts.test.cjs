@@ -22,6 +22,7 @@ const {
   productPatchInput,
 } = require('../lib/contracts/v1/schema.ts')
 const { averageCatalogPrice } = require('../lib/products/average-price.ts')
+const { parseListQuery, listHref } = require('../lib/products/list-query.ts')
 const productId = randomUUID()
 const product = {
   id: productId,
@@ -214,6 +215,55 @@ test('C2.2 BFF validates admin product create and revision-aware patch', async (
   )
   assert.equal(invalidPatch.status, 400)
   assert.equal(calls.length, 2)
+})
+
+test('C2.3 list URLs preserve filters and BFF scopes admin queries', async () => {
+  const query = parseListQuery({
+    q: 'synthetic',
+    category: 'Coffee',
+    roast: '',
+    sort: 'price_asc',
+    page: '2',
+  })
+  assert.equal(query.category, 'Coffee')
+  assert.equal(query.roast, undefined)
+  assert.equal(query.page, 2)
+  assert.match(listHref('/shop', query, 3), /category=Coffee/)
+  assert.match(listHref('/shop', query, 3), /page=3/)
+  assert.equal(parseListQuery({ category: ['Coffee', 'Equipment'] }), null)
+  assert.equal(parseListQuery({ status: 'all' }), null)
+  assert.equal(parseListQuery({ pageSize: '51' }), null)
+  const admin = parseListQuery({ status: 'inactive', sort: 'oldest' }, true)
+  assert.equal(admin.status, 'inactive')
+  const calls = []
+  const backend = async (path) => {
+    calls.push(path)
+    return Response.json({ data: [product], page: { number: 1, size: 20, total: 1 } })
+  }
+  const get = (path) => new Request(`https://shop.example.test${path}`)
+  const result = await handleV1(
+    get('/api/v1/admin/products?status=inactive'),
+    ['admin', 'products'],
+    backend,
+  )
+  assert.equal(result.status, 200)
+  assert.match(calls[0], /^\/v1\/admin\/products\?/)
+  assert.match(calls[0], /status=inactive/)
+  assert.equal(
+    (await handleV1(get('/api/v1/products?status=all'), ['products'], backend)).status,
+    400,
+  )
+  assert.equal(
+    (
+      await handleV1(
+        get('/api/v1/admin/products?status=all&status=active'),
+        ['admin', 'products'],
+        backend,
+      )
+    ).status,
+    400,
+  )
+  assert.equal(calls.length, 1)
 })
 
 test('v1 source copy matches pinned checksum', () => {

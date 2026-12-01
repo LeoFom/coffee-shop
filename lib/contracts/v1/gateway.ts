@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { ZodError } from 'zod'
 import {
   apiError,
+  adminProductQuery,
   productCreateInput,
   productIdParam,
   productPatchInput,
@@ -75,6 +76,18 @@ export async function handleV1(
         return error(400, 'VALIDATION_FAILED', 'Duplicate query field')
       const query = productQuery.parse(params)
       path = `/v1/products?${new URLSearchParams(Object.entries(query).map(([key, value]) => [key, String(value)]))}`
+      responseSchema = productsResponse
+    } else if (
+      method === 'GET' &&
+      segments.length === 2 &&
+      segments[0] === 'admin' &&
+      segments[1] === 'products'
+    ) {
+      const params = Object.fromEntries(url.searchParams)
+      if ([...url.searchParams.keys()].length !== Object.keys(params).length)
+        return error(400, 'VALIDATION_FAILED', 'Duplicate query field')
+      const query = adminProductQuery.parse(params)
+      path = `/v1/admin/products?${new URLSearchParams(Object.entries(query).map(([key, value]) => [key, String(value)]))}`
       responseSchema = productsResponse
     } else if (method === 'GET' && segments.length === 2 && segments[0] === 'products') {
       const { id } = productIdParam.parse({ id: segments[1] })

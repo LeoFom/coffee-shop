@@ -1,54 +1,58 @@
-export type CategoryType = 'Coffee' | 'Equipment' | 'Merchandise';
-export type RoastType = 'Light' | 'Medium' | 'Dark';
-export type CoffeeType = 'Beans' | 'Ground' | 'Drip' | 'Capsules';
-export type ProcessingMethod = 'Washed' | 'Natural' | 'Honey' | 'Anaerobic' | 'SemiWashed';
+export type CategoryType = 'Coffee' | 'Equipment' | 'Merchandise'
+export type RoastType = 'Light' | 'Medium' | 'Dark'
+export type CoffeeType = 'Beans' | 'Ground' | 'Drip' | 'Capsules'
+export type ProcessingMethod = 'Washed' | 'Natural' | 'Honey' | 'Anaerobic' | 'SemiWashed'
 
 export type ProductsType = {
-  id: string;
+  id: string
 
-  name: string;
-  slug: string;
+  name: string
+  slug: string
 
-  description: string;
-  imageUrl: string;
+  description: string
+  imageUrl: string
 
-  category: CategoryType;
+  category: CategoryType
 
-  price: number;
-  discount: number;
+  price: number
+  discount: number
+  currency?: string
+  isActive?: boolean
+  stockQuantity?: number
+  createdAt?: string
 
-  brandId?: string;
+  brandId?: string
 
   coffeeDetails?: {
-    coffeeType?: CoffeeType;
+    coffeeType?: CoffeeType
 
-    roast?: RoastType;
+    roast?: RoastType
 
-    originCountry?: string;
-    region?: string;
+    originCountry?: string
+    region?: string
 
-    farm?: string;
-    processingStation?: string;
+    farm?: string
+    processingStation?: string
 
-    variety?: string;
+    variety?: string
 
-    processingMethod?: ProcessingMethod;
+    processingMethod?: ProcessingMethod
 
-    altitudeMin?: number;
-    altitudeMax?: number;
+    altitudeMin?: number
+    altitudeMax?: number
 
-    scaScore?: number;
+    scaScore?: number
 
-    arabicaPercent?: number;
-    robustaPercent?: number;
+    arabicaPercent?: number
+    robustaPercent?: number
 
-    acidity?: number;
-    sweetness?: number;
-    bitterness?: number;
-    body?: number;
+    acidity?: number
+    sweetness?: number
+    bitterness?: number
+    body?: number
 
-    caffeineLevel?: number;
+    caffeineLevel?: number
 
-    weightGrams?: number;
-  };
-};
+    weightGrams?: number
+  }
+}

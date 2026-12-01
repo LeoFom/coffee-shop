@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
   "sourcePath": "src/contracts/v1/schema.ts",
-  "sourceSha256": "579a26f14573afeb9e244fd36fe8c1766eb1b7772f446a9f6560f3853f8d6a7b",
-  "apiCommit": "c1f1be6a344454ead0f98c6975708c08cd547402"
+  "sourceSha256": "17f088fcf0d6435ce642c76eef877b351604dfac83b0dd6b0dfaab4f3f865bcf",
+  "apiCommit": "7bf2e8a592674c2c0b383db2bc7f9445ef45c8b7"
 }

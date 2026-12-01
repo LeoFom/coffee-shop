@@ -1,126 +1,93 @@
-'use client';
+import Link from 'next/link'
+import MyContainer from '@/components/ui/MyContainer'
+import FilterSidebar from '@/components/shop/FilterSidebar'
+import CatalogProductCard from '@/components/cards/CatalogProductCard'
+import type { ProductsType } from '@/types/products.types'
+import type { PublicListQuery } from '@/lib/products/list-query'
+import { listHref } from '@/lib/products/list-query'
 
-import { useMemo, useState } from 'react';
-import MyContainer from '@/components/ui/MyContainer';
-import FilterSidebar from '@/components/shop/FilterSidebar';
-import CatalogProductCard from '@/components/cards/CatalogProductCard';
-import { cartPriceAtAdding } from '@/utils/addProductToCart';
-import type { CategoryType, ProductsType, RoastType } from '@/types/products.types';
+type Page = { number: number; size: number; total: number }
 
-type SortOption = 'featured' | 'price-asc' | 'price-desc';
-
-interface ShopPageInterface {
-  productsData: ProductsType[];
-}
-
-function hasMemberPerk(product: ProductsType) {
-  const listPrice = Number(product.price);
-  return cartPriceAtAdding(product) < listPrice;
-}
-
-export default function ShopPage({ productsData }: ShopPageInterface) {
-  const [selectedCategories, setSelectedCategories] = useState<CategoryType[]>([]);
-  const [selectedRoasts, setSelectedRoasts] = useState<RoastType[]>([]);
-  const [onlyMemberPerks, setOnlyMemberPerks] = useState(false);
-  const [sort, setSort] = useState<SortOption>('featured');
-
-  const catalog = productsData;
-
-  const filteredProducts = useMemo(() => {
-    const list = catalog.filter((product) => {
-      const matchCategory =
-        selectedCategories.length === 0 ||
-        selectedCategories.includes(product.category);
-      const roast = product.coffeeDetails?.roast;
-      const matchRoast =
-        selectedRoasts.length === 0 ||
-        (roast != null && selectedRoasts.includes(roast));
-      const matchMember = onlyMemberPerks ? hasMemberPerk(product) : true;
-
-      return matchCategory && matchRoast && matchMember;
-    });
-
-    if (sort === 'price-asc') {
-      return [...list].sort((a, b) => Number(a.price) - Number(b.price));
-    }
-
-    if (sort === 'price-desc') {
-      return [...list].sort((a, b) => Number(b.price) - Number(a.price));
-    }
-
-    return list;
-  }, [catalog, selectedCategories, selectedRoasts, onlyMemberPerks, sort]);
-
-  const clearFilters = () => {
-    setSelectedCategories([]);
-    setSelectedRoasts([]);
-    setOnlyMemberPerks(false);
-    setSort('featured');
-  };
+export default function ShopPage({
+  productsData,
+  query,
+  page,
+}: {
+  productsData: ProductsType[]
+  query: PublicListQuery
+  page: Page
+}) {
+  const pages = Math.ceil(page.total / page.size)
+  const from = page.total === 0 ? 0 : (page.number - 1) * page.size + 1
+  const to = Math.min(page.number * page.size, page.total)
 
   return (
-    <div className="min-h-screen bg-brand-bg pt-32 pb-24">
+    <div className="min-h-screen bg-brand-bg pb-24 pt-32">
       <MyContainer>
         <div className="mb-12 border-b border-brand-brown/10 pb-8">
-          <h1 className="text-4xl md:text-5xl font-serif font-bold text-brand-brown mb-4">Shop</h1>
-          <p className="text-brand-muted max-w-2xl">
+          <h1 className="mb-4 font-serif text-4xl font-bold text-brand-brown md:text-5xl">Shop</h1>
+          <p className="max-w-2xl text-brand-muted">
             Explore our freshly roasted beans, brewing equipment, and exclusive merchandise.
-            Members get up to 15% off and free shipping.
           </p>
         </div>
 
-        <div className="flex flex-col lg:flex-row gap-12">
-          <FilterSidebar
-            selectedCategories={selectedCategories}
-            setSelectedCategories={setSelectedCategories}
-            selectedRoasts={selectedRoasts}
-            setSelectedRoasts={setSelectedRoasts}
-            onlyMemberPerks={onlyMemberPerks}
-            setOnlyMemberPerks={setOnlyMemberPerks}
-          />
-
-          <div className="flex-1">
-            <div className="flex justify-between items-center mb-6">
-              <span className="text-sm text-brand-muted">
-                Showing {filteredProducts.length} result{filteredProducts.length !== 1 && 's'}
-              </span>
-              <label htmlFor="shop-sort" className="sr-only">
-                Sort products
-              </label>
-              <select
-                id="shop-sort"
-                value={sort}
-                onChange={(event) => setSort(event.target.value as SortOption)}
-                className="bg-transparent border-none text-brand-brown font-medium outline-none cursor-pointer text-sm"
-              >
-                <option value="featured">Sort by: Featured</option>
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
-              </select>
-            </div>
-
-            {filteredProducts.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-                {filteredProducts.map((product) => (
+        <div className="flex flex-col gap-12 lg:flex-row">
+          <FilterSidebar query={query} />
+          <div className="min-w-0 flex-1">
+            <p className="mb-6 text-sm text-brand-muted" aria-live="polite">
+              Showing {from}–{to} of {page.total} products
+            </p>
+            {productsData.length > 0 ? (
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                {productsData.map((product) => (
                   <CatalogProductCard key={product.id} product={product} />
                 ))}
               </div>
             ) : (
-              <div className="w-full py-20 text-center border-2 border-dashed border-brand-brown/20 rounded-2xl">
-                <h3 className="text-xl font-serif text-brand-brown mb-2">No products found</h3>
-                <p className="text-brand-muted">Try adjusting your filters.</p>
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="mt-4 text-brand-brown font-medium hover:underline"
+              <div className="rounded-2xl border-2 border-dashed border-brand-brown/20 py-20 text-center">
+                <h2 className="mb-2 font-serif text-xl text-brand-brown">No products found</h2>
+                <p className="text-brand-muted">Try another filter or page.</p>
+                <Link
+                  href="/shop"
+                  className="mt-4 inline-block font-medium text-brand-brown underline"
                 >
-                  Clear all filters
-                </button>
+                  Clear filters
+                </Link>
               </div>
+            )}
+            {pages > 1 && (
+              <nav
+                aria-label="Catalog pages"
+                className="mt-10 flex items-center justify-center gap-5"
+              >
+                {page.number > 1 ? (
+                  <Link
+                    href={listHref('/shop', query, page.number - 1)}
+                    className="text-brand-brown underline"
+                  >
+                    Previous
+                  </Link>
+                ) : (
+                  <span className="text-brand-muted">Previous</span>
+                )}
+                <span className="text-sm text-brand-muted">
+                  Page {page.number} of {pages}
+                </span>
+                {page.number < pages ? (
+                  <Link
+                    href={listHref('/shop', query, page.number + 1)}
+                    className="text-brand-brown underline"
+                  >
+                    Next
+                  </Link>
+                ) : (
+                  <span className="text-brand-muted">Next</span>
+                )}
+              </nav>
             )}
           </div>
         </div>
       </MyContainer>
     </div>
-  );
+  )
 }

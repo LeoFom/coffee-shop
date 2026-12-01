@@ -19,6 +19,12 @@ export default function CatalogProductCard({ product }: CatalogProductCardProps)
   const unitPrice = cartPriceAtAdding(product)
   const listPrice = Number(product.price)
   const hasDiscount = unitPrice < listPrice
+  const inStock = product.stockQuantity === undefined || product.stockQuantity > 0
+  const money = (value: number) =>
+    new Intl.NumberFormat('uk-UA', {
+      style: 'currency',
+      currency: product.currency ?? 'USD',
+    }).format(value)
 
   const handleAddToCart = async (e: React.MouseEvent) => {
     e.preventDefault()
@@ -48,13 +54,16 @@ export default function CatalogProductCard({ product }: CatalogProductCardProps)
       <div className="relative bg-card-sand w-full h-56 flex items-center justify-center">
         <span className="text-brand-brown/40 font-serif font-medium">{product.category}</span>
 
-        <Image
-          src={product.imageUrl ?? ''}
-          alt={product.name ?? `Product ${product.id}`}
-          loading="eager"
-          sizes={'1'}
-          fill
-        />
+        {product.imageUrl ? (
+          <Image
+            src={product.imageUrl}
+            alt={product.name}
+            sizes="(max-width: 640px) 100vw, 33vw"
+            fill
+          />
+        ) : (
+          <span className="text-sm text-brand-muted">Photo coming soon</span>
+        )}
       </div>
 
       <div className="p-5 flex flex-col flex-grow">
@@ -72,20 +81,21 @@ export default function CatalogProductCard({ product }: CatalogProductCardProps)
           <div className="flex items-end gap-2">
             {hasDiscount ? (
               <>
-                <span className="text-2xl font-bold text-brand-brown">${unitPrice.toFixed(2)}</span>
+                <span className="text-2xl font-bold text-brand-brown">{money(unitPrice)}</span>
                 <span className="text-sm text-brand-muted line-through mb-1">
-                  ${listPrice.toFixed(2)}
+                  {money(listPrice)}
                 </span>
               </>
             ) : (
-              <span className="text-2xl font-bold text-brand-brown">${listPrice.toFixed(2)}</span>
+              <span className="text-2xl font-bold text-brand-brown">{money(listPrice)}</span>
             )}
           </div>
 
           <button
             onClick={handleAddToCart}
-            className="w-10 h-10 rounded-full bg-brand-brown/5 text-brand-brown hover:bg-brand-brown hover:text-white transition-colors flex items-center justify-center"
-            aria-label="Add to cart"
+            disabled={!inStock}
+            className="w-10 h-10 rounded-full bg-brand-brown/5 text-brand-brown hover:bg-brand-brown hover:text-white transition-colors flex items-center justify-center disabled:cursor-not-allowed disabled:opacity-40"
+            aria-label={inStock ? 'Add to cart' : 'Out of stock'}
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -97,6 +107,7 @@ export default function CatalogProductCard({ product }: CatalogProductCardProps)
             </svg>
           </button>
         </div>
+        {!inStock && <p className="mt-2 text-sm text-brand-muted">Out of stock</p>}
       </div>
     </Link>
   )

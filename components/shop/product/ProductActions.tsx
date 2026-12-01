@@ -13,6 +13,7 @@ export default function ProductActions({ product }: { product: ProductsType }) {
   const dispatch = useDispatch()
   const router = useRouter()
   const [quantity, setQuantity] = useState(1)
+  const available = product.stockQuantity === undefined || product.stockQuantity > 0
 
   const handleAddToCart = async (e: React.MouseEvent) => {
     e.preventDefault()
@@ -38,6 +39,7 @@ export default function ProductActions({ product }: { product: ProductsType }) {
       <div className="flex items-center gap-4 mb-6">
         <button
           onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+          disabled={!available}
           className="w-10 h-10 rounded-full bg-brand-brown/5"
         >
           -
@@ -46,7 +48,10 @@ export default function ProductActions({ product }: { product: ProductsType }) {
         <span className="text-lg font-medium">{quantity}</span>
 
         <button
-          onClick={() => setQuantity((q) => q + 1)}
+          onClick={() => setQuantity((q) => Math.min(product.stockQuantity ?? q + 1, q + 1))}
+          disabled={
+            !available || (product.stockQuantity !== undefined && quantity >= product.stockQuantity)
+          }
           className="w-10 h-10 rounded-full bg-brand-brown/5"
         >
           +
@@ -55,9 +60,10 @@ export default function ProductActions({ product }: { product: ProductsType }) {
 
       <button
         onClick={handleAddToCart}
-        className="w-full bg-brand-brown text-white py-4 rounded-2xl font-semibold hover:opacity-90 transition"
+        disabled={!available}
+        className="w-full bg-brand-brown text-white py-4 rounded-2xl font-semibold hover:opacity-90 transition disabled:cursor-not-allowed disabled:opacity-50"
       >
-        Add to Cart
+        {available ? 'Add to Cart' : 'Out of stock'}
       </button>
     </div>
   )

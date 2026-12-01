@@ -5,15 +5,14 @@ import DashboardCard from '../ui/DashboardCard'
 import { selectProducts } from '@/store/products/productSelectors'
 import { averageCatalogPrice } from '@/lib/products/average-price'
 
-export default function ProductStats() {
+export default function ProductStats({ totalProducts }: { totalProducts: number }) {
   const products = useSelector(selectProducts) ?? []
-  const total = products.length
   const withDiscount = products.filter((product) => (product.discount ?? 0) > 0).length
 
   const stats = [
-    { label: 'Total Products', value: String(total) },
-    { label: 'With Discount', value: String(withDiscount) },
-    { label: 'Average Price', value: averageCatalogPrice(products) },
+    { label: 'Total matching products', value: String(totalProducts) },
+    { label: 'Discounted on this page', value: String(withDiscount) },
+    { label: 'Average on this page', value: averageCatalogPrice(products) },
   ]
 
   return (
