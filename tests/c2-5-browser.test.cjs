@@ -15,7 +15,7 @@ async function main() {
   assert.equal(process.env.NODE_ENV, 'test')
   assert.match(process.env.DATABASE_URL ?? '', /@localhost:5432\/coffeo_c25$/)
   const suffix = randomUUID().slice(0, 8)
-  const sku = `BROWSER-${suffix}`
+  const sku = `BROWSER-${suffix.toUpperCase()}`
   const name = `Synthetic browser ${suffix}`
   const note = `synthetic-browser-note-${suffix}`
   const base = 'http://localhost:3000'
