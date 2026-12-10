@@ -4,6 +4,8 @@ import { z } from 'zod'
 import {
   apiError,
   cartDTO,
+  checkoutCreateInput,
+  checkoutReceiptDTO,
   adminProductQuery,
   productCreateInput,
   productIdParam,
@@ -17,13 +19,15 @@ import {
   quoteDTO,
   quoteRequest,
   reservedCartWrite,
-  reservedCheckoutWrite,
   stockAdjustmentInput,
   stockAdjustmentResponse,
 } from './schema'
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
-type Backend = (path: string, options: { method: Method; body?: object }) => Promise<Response>
+type Backend = (
+  path: string,
+  options: { method: Method; body?: object; headers?: Record<string, string> },
+) => Promise<Response>
 
 function error(
   status: number,
@@ -70,6 +74,7 @@ export async function handleV1(
 
   let path: string
   let body: object | undefined
+  let forwardedHeaders: Record<string, string> | undefined
   let responseSchema:
     | typeof productsResponse
     | typeof productResponse
@@ -77,6 +82,7 @@ export async function handleV1(
     | typeof stockAdjustmentResponse
     | typeof cartDTO
     | typeof quoteDTO
+    | typeof checkoutReceiptDTO
     | undefined
   try {
     const method = request.method as Method
@@ -174,7 +180,20 @@ export async function handleV1(
     } else if (method === 'POST' && segments.length === 1 && segments[0] === 'orders') {
       if (url.search) return error(400, 'VALIDATION_FAILED', 'Unknown query field')
       path = '/v1/orders'
-      body = reservedCheckoutWrite.parse(await request.json())
+      const key = z.uuid().parse(request.headers.get('idempotency-key'))
+      forwardedHeaders = { 'idempotency-key': key }
+      body = checkoutCreateInput.parse(await request.json())
+      responseSchema = checkoutReceiptDTO
+    } else if (
+      method === 'GET' &&
+      segments.length === 3 &&
+      segments[0] === 'checkout' &&
+      segments[1] === 'requests'
+    ) {
+      if (url.search) return error(400, 'VALIDATION_FAILED', 'Unknown query field')
+      const key = z.uuid().parse(segments[2])
+      path = `/v1/checkout/requests/${key}`
+      responseSchema = checkoutReceiptDTO
     } else if (
       method === 'POST' &&
       segments.length === 2 &&
@@ -236,6 +255,7 @@ export async function handleV1(
     upstream = await backend(path, {
       method: request.method as Method,
       ...(body === undefined ? {} : { body }),
+      ...(forwardedHeaders === undefined ? {} : { headers: forwardedHeaders }),
     })
   } catch {
     return error(503, 'API_UNAVAILABLE', 'API is temporarily unavailable')
