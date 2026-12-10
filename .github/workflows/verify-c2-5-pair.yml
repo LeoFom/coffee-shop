@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   pair:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       NODE_ENV: test
@@ -59,3 +59,4 @@ jobs:
           done
           exit 1
       - run: node web/tests/c2-5-stack.test.cjs
+      - run: node web/tests/c2-5-browser.test.cjs
