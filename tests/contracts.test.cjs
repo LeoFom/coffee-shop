@@ -134,6 +134,83 @@ test('v1 BFF accepts only known routes, normalized queries and strict writes', a
   assert.equal((await handleV1(crossOrigin, ['profile', 'me'], backend)).status, 403)
 })
 
+test('C3.1 BFF keeps cart revision and rejects browser-priced writes', async () => {
+  const itemId = randomUUID()
+  const cart = {
+    id: randomUUID(),
+    revision: 1,
+    currency: 'UAH',
+    items: [
+      {
+        id: itemId,
+        productId,
+        quantity: 1,
+        unitPriceMinor: 1234,
+        currency: 'UAH',
+        product: { ...product, currency: 'UAH' },
+      },
+    ],
+    subtotalMinor: 1234,
+  }
+  const calls = []
+  const backend = async (path, options) => {
+    calls.push({ path, options })
+    return Response.json(cart)
+  }
+  const origin = 'https://shop.example.test'
+  const request = (path, method = 'GET', body) =>
+    new Request(`${origin}${path}`, {
+      method,
+      ...(method === 'GET'
+        ? {}
+        : { headers: { origin }, ...(body ? { body: JSON.stringify(body) } : {}) }),
+    })
+  assert.equal((await handleV1(request('/api/v1/cart'), ['cart'], backend)).status, 200)
+  assert.equal(
+    (
+      await handleV1(
+        request('/api/v1/cart/items', 'POST', {
+          productId,
+          quantity: 1,
+          expectedRevision: 1,
+          priceMinor: 1,
+        }),
+        ['cart', 'items'],
+        backend,
+      )
+    ).status,
+    400,
+  )
+  assert.equal(calls.length, 1)
+  const add = await handleV1(
+    request('/api/v1/cart/items', 'POST', {
+      productId,
+      quantity: 1,
+      expectedRevision: 1,
+    }),
+    ['cart', 'items'],
+    backend,
+  )
+  assert.equal(add.status, 200)
+  assert.equal(calls[1].options.body.expectedRevision, 1)
+  const patch = await handleV1(
+    request(`/api/v1/cart/items/${itemId}`, 'PATCH', {
+      quantity: 2,
+      expectedRevision: 1,
+    }),
+    ['cart', 'items', itemId],
+    backend,
+  )
+  assert.equal(patch.status, 200)
+  const remove = await handleV1(
+    request(`/api/v1/cart/items/${itemId}?expectedRevision=1`, 'DELETE'),
+    ['cart', 'items', itemId],
+    backend,
+  )
+  assert.equal(remove.status, 200)
+  assert.equal(calls[3].path, `/v1/cart/items/${itemId}?expectedRevision=1`)
+})
+
 test('v1 BFF preserves structured API errors and cookie rotation', async () => {
   const request = new Request('https://shop.example.test/api/v1/profile/me')
   const errorBody = {

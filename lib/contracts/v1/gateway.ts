@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { ZodError } from 'zod'
+import { z } from 'zod'
 import {
   apiError,
+  cartDTO,
   adminProductQuery,
   productCreateInput,
   productIdParam,
@@ -18,7 +20,7 @@ import {
   stockAdjustmentResponse,
 } from './schema'
 
-type Method = 'GET' | 'POST' | 'PATCH'
+type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
 type Backend = (path: string, options: { method: Method; body?: object }) => Promise<Response>
 
 function error(
@@ -71,10 +73,11 @@ export async function handleV1(
     | typeof productResponse
     | typeof profileResponse
     | typeof stockAdjustmentResponse
+    | typeof cartDTO
     | undefined
   try {
     const method = request.method as Method
-    if (!['GET', 'POST', 'PATCH'].includes(method))
+    if (!['GET', 'POST', 'PATCH', 'DELETE'].includes(method))
       return error(405, 'METHOD_NOT_ALLOWED', 'Method not allowed')
     if (method === 'GET' && segments.length === 1 && segments[0] === 'products') {
       const params = Object.fromEntries(url.searchParams)
@@ -120,6 +123,10 @@ export async function handleV1(
       path = '/v1/profile/me'
       responseSchema = profileResponse
       if (method === 'PATCH') body = profilePatch.parse(await request.json())
+    } else if (method === 'GET' && segments.length === 1 && segments[0] === 'cart') {
+      if (url.search) return error(400, 'VALIDATION_FAILED', 'Unknown query field')
+      path = '/v1/cart'
+      responseSchema = cartDTO
     } else if (
       method === 'POST' &&
       segments.length === 2 &&
@@ -129,6 +136,38 @@ export async function handleV1(
       if (url.search) return error(400, 'VALIDATION_FAILED', 'Unknown query field')
       path = '/v1/cart/items'
       body = reservedCartWrite.parse(await request.json())
+      responseSchema = cartDTO
+    } else if (
+      method === 'PATCH' &&
+      segments.length === 3 &&
+      segments[0] === 'cart' &&
+      segments[1] === 'items'
+    ) {
+      const { id } = productIdParam.parse({ id: segments[2] })
+      if (url.search) return error(400, 'VALIDATION_FAILED', 'Unknown query field')
+      path = `/v1/cart/items/${id}`
+      body = z
+        .strictObject({
+          quantity: z.number().int().positive(),
+          expectedRevision: z.number().int().nonnegative(),
+        })
+        .parse(await request.json())
+      responseSchema = cartDTO
+    } else if (
+      method === 'DELETE' &&
+      segments.length === 3 &&
+      segments[0] === 'cart' &&
+      segments[1] === 'items'
+    ) {
+      const { id } = productIdParam.parse({ id: segments[2] })
+      const params = Object.fromEntries(url.searchParams)
+      if ([...url.searchParams.keys()].length !== Object.keys(params).length)
+        return error(400, 'VALIDATION_FAILED', 'Duplicate query field')
+      const { expectedRevision } = z
+        .strictObject({ expectedRevision: z.coerce.number().int().nonnegative() })
+        .parse(params)
+      path = `/v1/cart/items/${id}?expectedRevision=${expectedRevision}`
+      responseSchema = cartDTO
     } else if (method === 'POST' && segments.length === 1 && segments[0] === 'orders') {
       if (url.search) return error(400, 'VALIDATION_FAILED', 'Unknown query field')
       path = '/v1/orders'

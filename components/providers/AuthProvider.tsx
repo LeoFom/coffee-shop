@@ -2,8 +2,8 @@
 
 import { createContext, useCallback, useEffect, useRef, useState } from 'react'
 import { useDispatch } from 'react-redux'
-import { getCartItems } from '@/lib/features/api/cart/getCartItems'
-import { setCartItems } from '@/store/cart/cartSlice'
+import { getCartSnapshot } from '@/lib/features/api/cart/getCartItems'
+import { setCartItems, setCartSnapshot } from '@/store/cart/cartSlice'
 import { setProducts } from '@/store/products/productSlice'
 import type { User } from '@/lib/auth/user'
 import { onAuthInvalidated } from '@/lib/auth/fetchWithAuth'
@@ -43,9 +43,9 @@ export function AuthProvider({
   useEffect(() => {
     if (!userId) return
     let active = true
-    getCartItems()
-      .then((items) => {
-        if (active && identity.current === userId) dispatch(setCartItems(items))
+    getCartSnapshot()
+      .then((snapshot) => {
+        if (active && identity.current === userId) dispatch(setCartSnapshot(snapshot))
       })
       .catch(() => {
         /* Keep current cart on a transient API failure. */

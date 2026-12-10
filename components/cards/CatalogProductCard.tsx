@@ -1,12 +1,9 @@
 'use client'
 import Link from 'next/link'
-import { useDispatch } from 'react-redux'
 import { useRouter } from 'next/navigation'
 import { ProductsType } from '@/types/products.types'
 import ProductPhoto from '@/components/shop/ProductPhoto'
-import { setCartItems } from '@/store/cart/cartSlice'
 import { addProductToCart, cartPriceAtAdding } from '@/utils/addProductToCart'
-import { getCartItems } from '@/lib/features/api/cart/getCartItems'
 import { toast } from 'sonner'
 
 interface CatalogProductCardProps {
@@ -14,7 +11,6 @@ interface CatalogProductCardProps {
 }
 
 export default function CatalogProductCard({ product }: CatalogProductCardProps) {
-  const dispatch = useDispatch()
   const router = useRouter()
   const unitPrice = cartPriceAtAdding(product)
   const listPrice = Number(product.price)
@@ -37,13 +33,8 @@ export default function CatalogProductCard({ product }: CatalogProductCardProps)
       return
     }
 
-    if (result === 'ok') {
-      try {
-        dispatch(setCartItems(await getCartItems()))
-      } catch {
-        toast.error('Cart is temporarily unavailable. Please try again.')
-      }
-    }
+    if (result === 'conflict') toast.error('Cart changed in another tab. Please review it.')
+    if (result === 'error') toast.error('Cart is temporarily unavailable. Please try again.')
   }
 
   return (

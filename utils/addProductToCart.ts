@@ -1,25 +1,15 @@
 import { ProductsType } from '@/types/products.types'
 import { CartItem } from '@/types/checkout.types'
-import { fetchWithAuth } from '@/lib/auth/fetchWithAuth'
+import { addCartItem } from '@/lib/features/api/cart/mutateCart'
 
 type ProductPriceFields = ProductsType & {
   memberDiscountPercent?: number
 }
 
-/** `memberDiscountPercent` (and leftover `discount`) is percent off, e.g. 10 = 10%. */
+/** Display the current product price; checkout discounts need a server quote. */
 export function cartPriceAtAdding(product: ProductPriceFields): number {
   const price = Number(product.price)
-  const percent = Number(product.memberDiscountPercent ?? product.discount ?? 0)
-
-  if (!Number.isFinite(price)) {
-    return 0
-  }
-
-  if (!percent) {
-    return price
-  }
-
-  return Math.round(price * (1 - percent / 100) * 100) / 100
+  return Number.isFinite(price) ? price : 0
 }
 
 export function mapCartItem(row: {
@@ -43,25 +33,6 @@ export function mapCartItem(row: {
 export async function addProductToCart(
   product: ProductsType,
   quantity = 1,
-): Promise<'ok' | 'unauthenticated' | 'error'> {
-  const response = await fetchWithAuth('/api/cart', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      productId: product.id,
-      quantity,
-      priceAtAdding: cartPriceAtAdding(product),
-    }),
-  })
-
-  if (response.status === 401) {
-    return 'unauthenticated'
-  }
-
-  if (!response.ok) {
-    return 'error'
-  }
-
-  return 'ok'
+): Promise<'ok' | 'unauthenticated' | 'conflict' | 'error'> {
+  return addCartItem(product.id, quantity)
 }

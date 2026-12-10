@@ -1,12 +1,11 @@
 'use client'
-import { useSelector, useDispatch } from 'react-redux'
-import Link from 'next/link'
-import { removeFromCart, updateQuantity } from '@/store/cart/cartSlice'
-import Button from '@/ui/ButtonSecond'
+import { useSelector } from 'react-redux'
+import { useState } from 'react'
 import { cartSelectors } from '@/store/cart/cartSelectors'
 import ProductPhoto from '@/components/shop/ProductPhoto'
 import { useRouter } from 'next/navigation'
-import { fetchWithAuth } from '@/lib/auth/fetchWithAuth'
+import { removeCartItem, setCartItemQuantity } from '@/lib/features/api/cart/mutateCart'
+import { toast } from 'sonner'
 
 interface CartModalProps {
   isOpen: boolean
@@ -15,8 +14,11 @@ interface CartModalProps {
 
 export default function CartModal({ isOpen, onClose }: CartModalProps) {
   const cartItems = useSelector(cartSelectors.getCartItems)
-  const dispatch = useDispatch()
   const router = useRouter()
+  const [busy, setBusy] = useState(false)
+  const currency = cartItems[0]?.product.currency ?? 'UAH'
+  const money = (value: number) =>
+    new Intl.NumberFormat('uk-UA', { style: 'currency', currency }).format(value)
 
   const totalPrice = cartItems.reduce(
     (acc, item) => acc + Number(item.priceAtAdding) * item.quantity,
@@ -26,53 +28,29 @@ export default function CartModal({ isOpen, onClose }: CartModalProps) {
   const handleRemoveCartItem = async (e: React.MouseEvent, id: string) => {
     e.preventDefault()
 
-    const response = await fetchWithAuth(`/api/cart/${id}`, {
-      method: 'DELETE',
-      credentials: 'include',
-    })
-
-    if (response.status === 401) {
-      router.push('/auth/login')
-      return
-    }
-
-    if (response.ok) {
-      dispatch(removeFromCart(id))
+    if (busy) return
+    setBusy(true)
+    try {
+      const result = await removeCartItem(id)
+      if (result === 'unauthenticated') router.push('/auth/login')
+      if (result === 'conflict') toast.error('Cart changed in another tab. Please review it.')
+      if (result === 'error') toast.error('Cart is temporarily unavailable.')
+    } finally {
+      setBusy(false)
     }
   }
 
   const handleQuantity = async (id: string, quantity: number) => {
-    if (quantity <= 0) {
-      const response = await fetchWithAuth(`/api/cart/${id}`, {
-        method: 'DELETE',
-        credentials: 'include',
-      })
-
-      if (response.status === 401) {
-        router.push('/auth/login')
-        return
-      }
-
-      if (response.ok) {
-        dispatch(removeFromCart(id))
-      }
-      return
-    }
-
-    const response = await fetchWithAuth(`/api/cart/${id}`, {
-      method: 'PATCH',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ quantity }),
-    })
-
-    if (response.status === 401) {
-      router.push('/auth/login')
-      return
-    }
-
-    if (response.ok) {
-      dispatch(updateQuantity({ id, quantity }))
+    if (busy) return
+    setBusy(true)
+    try {
+      const result =
+        quantity <= 0 ? await removeCartItem(id) : await setCartItemQuantity(id, quantity)
+      if (result === 'unauthenticated') router.push('/auth/login')
+      if (result === 'conflict') toast.error('Cart changed in another tab. Please review it.')
+      if (result === 'error') toast.error('Cart is temporarily unavailable.')
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -118,12 +96,13 @@ export default function CartModal({ isOpen, onClose }: CartModalProps) {
                       {item?.product?.name}
                     </h4>
                     <p className="text-brand-muted text-sm mb-2">
-                      ${Number(item.priceAtAdding).toFixed(2)}
+                      {money(Number(item.priceAtAdding))}
                     </p>
 
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => handleQuantity(item.id, item.quantity - 1)}
+                        disabled={busy}
                         className="w-7 h-7 rounded-full border border-brand-brown/20 flex items-center justify-center hover:bg-brand-brown/5 text-brand-brown"
                       >
                         -
@@ -131,6 +110,7 @@ export default function CartModal({ isOpen, onClose }: CartModalProps) {
                       <span className="text-sm font-medium w-4 text-center">{item.quantity}</span>
                       <button
                         onClick={() => handleQuantity(item.id, item.quantity + 1)}
+                        disabled={busy}
                         className="w-7 h-7 rounded-full border border-brand-brown/20 flex items-center justify-center hover:bg-brand-brown/5 text-brand-brown"
                       >
                         +
@@ -140,9 +120,10 @@ export default function CartModal({ isOpen, onClose }: CartModalProps) {
 
                   <div className="flex flex-col items-end justify-between h-full py-1">
                     <p className="font-bold text-brand-brown">
-                      ${(Number(item.priceAtAdding) * item.quantity).toFixed(2)}
+                      {money(Number(item.priceAtAdding) * item.quantity)}
                     </p>
                     <button
+                      disabled={busy}
                       onClick={(e) => {
                         handleRemoveCartItem(e, item.id)
                       }}
@@ -162,12 +143,12 @@ export default function CartModal({ isOpen, onClose }: CartModalProps) {
             <div className="flex justify-between items-center mb-6">
               <span className="text-brand-muted">Subtotal</span>
               <span className="font-serif font-bold text-2xl text-brand-brown">
-                ${totalPrice.toFixed(2)}
+                {money(totalPrice)}
               </span>
             </div>
-            <Link href="/checkout" onClick={onClose}>
-              <Button className="w-full">Make a purchase</Button>
-            </Link>
+            <p className="text-sm text-brand-muted">
+              Checkout will open after stock reservation and order recovery are ready.
+            </p>
           </div>
         )}
       </div>

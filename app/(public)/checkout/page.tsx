@@ -17,6 +17,7 @@ import { toast } from 'sonner'
 import { fetchWithAuth } from '@/lib/auth/fetchWithAuth'
 
 export default function CheckoutPage() {
+  const checkoutEnabled = false // C3.3–C3.5 must replace the unsafe legacy writer first.
   const [form, setForm] = useState<CheckoutFormState>(initialCheckoutState)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -48,6 +49,7 @@ export default function CheckoutPage() {
   }
 
   const handleSubmit = async () => {
+    if (!checkoutEnabled) return
     if (!validate()) return
 
     if (cartItems.length === 0) {
@@ -113,7 +115,7 @@ export default function CheckoutPage() {
             Оформлення замовлення
           </h1>
           <p className="text-brand-muted max-w-2xl">
-            Заповніть дані нижче, щоб завершити ваше замовлення.
+            Оформлення тимчасово недоступне, доки не завершено безпечне резервування товару.
           </p>
         </div>
 
@@ -160,7 +162,7 @@ export default function CheckoutPage() {
                 quantity: item.quantity,
               }))}
               onSubmit={handleSubmit}
-              isSubmitting={isSubmitting}
+              isSubmitting={isSubmitting || !checkoutEnabled}
             />
           </div>
         </div>

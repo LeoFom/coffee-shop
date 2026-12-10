@@ -1,16 +1,12 @@
 'use client'
 
-import { useDispatch } from 'react-redux'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { ProductsType } from '@/types/products.types'
-import { setCartItems } from '@/store/cart/cartSlice'
 import { addProductToCart } from '@/utils/addProductToCart'
-import { getCartItems } from '@/lib/features/api/cart/getCartItems'
 import { toast } from 'sonner'
 
 export default function ProductActions({ product }: { product: ProductsType }) {
-  const dispatch = useDispatch()
   const router = useRouter()
   const [quantity, setQuantity] = useState(1)
   const available = product.stockQuantity === undefined || product.stockQuantity > 0
@@ -25,13 +21,8 @@ export default function ProductActions({ product }: { product: ProductsType }) {
       return
     }
 
-    if (result === 'ok') {
-      try {
-        dispatch(setCartItems(await getCartItems()))
-      } catch {
-        toast.error('Cart is temporarily unavailable. Please try again.')
-      }
-    }
+    if (result === 'conflict') toast.error('Cart changed in another tab. Please review it.')
+    if (result === 'error') toast.error('Cart is temporarily unavailable. Please try again.')
   }
 
   return (
