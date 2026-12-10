@@ -211,6 +211,69 @@ test('C3.1 BFF keeps cart revision and rejects browser-priced writes', async () 
   assert.equal(calls[3].path, `/v1/cart/items/${itemId}?expectedRevision=1`)
 })
 
+test('C3.2 BFF forwards only strict quote references and validates the receipt', async () => {
+  const origin = 'https://shop.example.test'
+  const delivery = {
+    method: 'np_warehouse',
+    cityRef: 'synthetic-city',
+    warehouseRef: 'synthetic-warehouse',
+  }
+  const input = { cartRevision: 2, delivery }
+  const quote = {
+    id: randomUUID(),
+    cartId: randomUUID(),
+    cartRevision: 2,
+    currency: 'UAH',
+    items: [
+      {
+        productId,
+        productName: 'Fixture coffee',
+        productSlug: 'fixture',
+        sku: null,
+        quantity: 1,
+        unitPriceMinor: 1234,
+        lineTotalMinor: 1234,
+        currency: 'UAH',
+      },
+    ],
+    delivery: { ...delivery, cityLabel: 'Synthetic city', warehouseLabel: 'Synthetic warehouse' },
+    subtotalMinor: 1234,
+    discountMinor: 0,
+    shippingMinor: 0,
+    totalMinor: 1234,
+    deliveryChargeMode: 'recipient_pays_carrier',
+    carrierEstimateMinor: null,
+    expiresAt: '2026-12-11T00:00:00.000Z',
+  }
+  const calls = []
+  const backend = async (path, options) => {
+    calls.push({ path, options })
+    return Response.json(quote, { status: 201 })
+  }
+  const request = (body) =>
+    new Request(`${origin}/api/v1/checkout/quotes`, {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  const invalid = await handleV1(
+    request({ ...input, totalMinor: 1 }),
+    ['checkout', 'quotes'],
+    backend,
+  )
+  assert.equal(invalid.status, 400)
+  assert.equal(calls.length, 0)
+  const accepted = await handleV1(request(input), ['checkout', 'quotes'], backend)
+  assert.equal(accepted.status, 201)
+  assert.equal((await accepted.json()).deliveryChargeMode, 'recipient_pays_carrier')
+  assert.equal(calls[0].path, '/v1/checkout/quotes')
+  assert.deepEqual(calls[0].options.body, input)
+  const malformed = await handleV1(request(input), ['checkout', 'quotes'], async () =>
+    Response.json({ ...quote, totalMinor: '1234' }, { status: 201 }),
+  )
+  assert.equal(malformed.status, 502)
+})
+
 test('v1 BFF preserves structured API errors and cookie rotation', async () => {
   const request = new Request('https://shop.example.test/api/v1/profile/me')
   const errorBody = {

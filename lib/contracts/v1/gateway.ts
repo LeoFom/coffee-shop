@@ -14,6 +14,8 @@ import {
   productSlugParam,
   profilePatch,
   profileResponse,
+  quoteDTO,
+  quoteRequest,
   reservedCartWrite,
   reservedCheckoutWrite,
   stockAdjustmentInput,
@@ -74,6 +76,7 @@ export async function handleV1(
     | typeof profileResponse
     | typeof stockAdjustmentResponse
     | typeof cartDTO
+    | typeof quoteDTO
     | undefined
   try {
     const method = request.method as Method
@@ -172,6 +175,16 @@ export async function handleV1(
       if (url.search) return error(400, 'VALIDATION_FAILED', 'Unknown query field')
       path = '/v1/orders'
       body = reservedCheckoutWrite.parse(await request.json())
+    } else if (
+      method === 'POST' &&
+      segments.length === 2 &&
+      segments[0] === 'checkout' &&
+      segments[1] === 'quotes'
+    ) {
+      if (url.search) return error(400, 'VALIDATION_FAILED', 'Unknown query field')
+      path = '/v1/checkout/quotes'
+      body = quoteRequest.parse(await request.json())
+      responseSchema = quoteDTO
     } else if (
       method === 'POST' &&
       segments.length === 2 &&
