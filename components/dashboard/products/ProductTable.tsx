@@ -3,158 +3,124 @@
 import DashboardCard from '@/components/dashboard/ui/DashboardCard'
 import DashboardBadge from '@/components/dashboard/ui/DashboardBadge'
 import DashboardButton from '@/components/dashboard/ui/DashboardButton'
-import { selectProducts } from '@/store/products/productSelectors'
-import { useSelector } from 'react-redux'
-import { Dispatch, SetStateAction } from 'react'
-import { Skeleton } from '@/ui/skeleton'
-import Image from 'next/image'
-import { ProductsType } from '@/types/products.types'
+import ProductPhoto from '@/components/shop/ProductPhoto'
+import type { ProductDTO } from '@/lib/contracts/v1/schema'
 
-interface ProductTableProps {
-  onEdit: () => void
-  setEditingProductAction: Dispatch<SetStateAction<ProductsType | undefined>>
+type Props = {
+  products: ProductDTO[]
+  busyId: string | null
+  onEdit: (product: ProductDTO) => void
+  onAdjust: (product: ProductDTO) => void
+  onArchive: (product: ProductDTO) => void
 }
 
-function ProductTable({ onEdit, setEditingProductAction }: ProductTableProps) {
-  const products: ProductsType[] = useSelector(selectProducts)
-  const isLoading = !products
-
-  const skeletonRows = Array.from({ length: 5 })
-
+export default function ProductTable({ products, busyId, onEdit, onAdjust, onArchive }: Props) {
   return (
     <DashboardCard className="overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[900px]">
-          <thead className="bg-card-sand border-b border-brand-brown/10">
+        <table className="w-full min-w-[940px]">
+          <thead className="border-b border-brand-brown/10 bg-card-sand text-left text-sm text-brand-muted">
             <tr>
-              <th className="text-left p-5 text-sm font-medium text-brand-muted">Product</th>
-
-              <th className="text-left p-5 text-sm font-medium text-brand-muted">Category</th>
-
-              <th className="text-left p-5 text-sm font-medium text-brand-muted">Price</th>
-
-              <th className="text-left p-5 text-sm font-medium text-brand-muted">Discount</th>
-
-              <th className="text-left p-5 text-sm font-medium text-brand-muted">Status</th>
-
-              <th className="text-left p-5 text-sm font-medium text-brand-muted">Created</th>
-
-              <th className="text-right p-5 text-sm font-medium text-brand-muted">Actions</th>
+              <th scope="col" className="p-4">
+                Product
+              </th>
+              <th scope="col" className="p-4">
+                Category
+              </th>
+              <th scope="col" className="p-4">
+                Price
+              </th>
+              <th scope="col" className="p-4">
+                Stock
+              </th>
+              <th scope="col" className="p-4">
+                Status
+              </th>
+              <th scope="col" className="p-4">
+                Created
+              </th>
+              <th scope="col" className="p-4 text-right">
+                Actions
+              </th>
             </tr>
           </thead>
-
           <tbody>
-            {isLoading
-              ? // --- ЭКРАН ЗАГРУЗКИ (SKELETON) ---
-                skeletonRows.map((_, index) => (
-                  <tr key={`skeleton-${index}`} className="border-b border-brand-brown/5">
-                    {/* Product (Изображение + 2 строки текста) */}
-                    <td className="p-5">
-                      <div className="flex items-center gap-4">
-                        <Skeleton className="w-14 h-14 rounded-xl bg-brand-brown/10" />
-                        <div className="space-y-2">
-                          <Skeleton className="h-4 w-[120px] bg-brand-brown/10" />
-                          <Skeleton className="h-3 w-[150px] bg-brand-brown/10" />
-                        </div>
-                      </div>
-                    </td>
-                    {/* Category */}
-                    <td className="p-5">
-                      <Skeleton className="h-4 w-[80px] bg-brand-brown/10" />
-                    </td>
-                    {/* Price */}
-                    <td className="p-5">
-                      <Skeleton className="h-4 w-[50px] bg-brand-brown/10" />
-                    </td>
-                    {/* Discount */}
-                    <td className="p-5">
-                      <Skeleton className="h-4 w-[40px] bg-brand-brown/10" />
-                    </td>
-                    {/* Status */}
-                    <td className="p-5">
-                      <Skeleton className="h-6 w-[70px] rounded-full bg-brand-brown/10" />
-                    </td>
-                    {/* Created */}
-                    <td className="p-5">
-                      <Skeleton className="h-4 w-[90px] bg-brand-brown/10" />
-                    </td>
-                    {/* Actions */}
-                    <td className="p-5">
-                      <div className="flex justify-end gap-2">
-                        <Skeleton className="h-9 w-[60px] rounded-md bg-brand-brown/10" />
-                        <Skeleton className="h-9 w-[70px] rounded-md bg-brand-brown/10" />
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              : // --- РЕАЛЬНЫЕ ДАННЫЕ ---
-                products?.map((product) => (
-                  <tr
-                    key={product.id}
-                    className="border-b border-brand-brown/5 hover:bg-brand-brown/[0.02] transition-colors"
-                  >
-                    <td className="p-5">
-                      <div className="flex items-center gap-4">
-                        <div className="relative w-14 h-14 rounded-xl bg-card-sand">
-                          {product.imageUrl ? (
-                            <Image src={product.imageUrl} alt={product.name} fill sizes="56px" />
-                          ) : (
-                            <span className="flex h-full items-center justify-center text-xs text-brand-muted">
-                              No photo
-                            </span>
-                          )}
-                        </div>
-                        <div>
-                          <h4 className="font-medium text-brand-brown">{product.name}</h4>
-                          <p className="text-sm text-brand-muted">Premium catalog product</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="p-5 text-brand-text">{product.category}</td>
-                    <td className="p-5 font-medium text-brand-brown">
-                      {new Intl.NumberFormat('uk-UA', {
-                        style: 'currency',
-                        currency: product.currency ?? 'USD',
-                      }).format(product.price)}
-                    </td>
-                    <td className="p-5">{product.discount ?? 0}%</td>
-                    <td className="p-5">
-                      <DashboardBadge variant={product.isActive === false ? 'inactive' : 'success'}>
-                        {product.isActive === false ? 'Inactive' : 'Active'}
-                      </DashboardBadge>
-                    </td>
-                    <td className="p-5 text-brand-muted">
-                      {product.createdAt?.slice(0, 10) ?? '—'}
-                    </td>
-                    <td className="p-5">
-                      <div className="flex justify-end gap-2">
-                        <DashboardButton
-                          variant="ghost"
-                          disabled
-                          title="Product editing is being updated"
-                          onClick={() => {
-                            setEditingProductAction(product)
-                            onEdit()
-                          }}
-                        >
-                          Edit
-                        </DashboardButton>
-                        <DashboardButton
-                          variant="danger"
-                          disabled
-                          title="Archiving is being updated"
-                        >
-                          Archive
-                        </DashboardButton>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+            {products.length === 0 && (
+              <tr>
+                <td colSpan={7} className="p-8 text-center text-brand-muted">
+                  No products match these filters.
+                </td>
+              </tr>
+            )}
+            {products.map((product) => (
+              <tr key={product.id} className="border-b border-brand-brown/5 align-top text-sm">
+                <td className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-card-sand text-xs text-brand-muted">
+                      <ProductPhoto
+                        key={product.imageUrl ?? 'none'}
+                        src={product.imageUrl}
+                        alt={product.name}
+                        sizes="48px"
+                      />
+                    </div>
+                    <div>
+                      <p className="font-medium text-brand-brown">{product.name}</p>
+                      <p className="text-brand-muted">{product.sku ?? 'No SKU'}</p>
+                    </div>
+                  </div>
+                </td>
+                <td className="p-4">
+                  {product.category}
+                  {product.coffeeDetails?.roast ? ` · ${product.coffeeDetails.roast}` : ''}
+                </td>
+                <td className="p-4 font-medium text-brand-brown">
+                  {new Intl.NumberFormat('uk-UA', {
+                    style: 'currency',
+                    currency: product.currency,
+                  }).format(product.priceMinor / 100)}
+                  {Number(product.memberDiscountPercent) > 0 && (
+                    <span className="block text-xs text-brand-muted">
+                      Member discount {product.memberDiscountPercent}%
+                    </span>
+                  )}
+                </td>
+                <td className="p-4">{product.stockQuantity}</td>
+                <td className="p-4">
+                  <DashboardBadge variant={product.isActive ? 'success' : 'inactive'}>
+                    {product.isActive ? 'Active' : 'Archived'}
+                  </DashboardBadge>
+                </td>
+                <td className="p-4 text-brand-muted">{product.createdAt.slice(0, 10)}</td>
+                <td className="p-4 text-right">
+                  <div className="flex justify-end gap-1">
+                    <DashboardButton type="button" variant="ghost" onClick={() => onEdit(product)}>
+                      Edit
+                    </DashboardButton>
+                    <DashboardButton
+                      type="button"
+                      variant="ghost"
+                      onClick={() => onAdjust(product)}
+                    >
+                      Adjust stock
+                    </DashboardButton>
+                    {product.isActive && (
+                      <DashboardButton
+                        type="button"
+                        variant="danger"
+                        disabled={busyId === product.id}
+                        onClick={() => onArchive(product)}
+                      >
+                        Archive
+                      </DashboardButton>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
     </DashboardCard>
   )
 }
-
-export default ProductTable

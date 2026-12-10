@@ -27,6 +27,7 @@ export default async function AdminProductsPage({
   return (
     <DashboardPage
       productsData={productsData.data.map(toLegacyProduct)}
+      adminProducts={productsData.data}
       productList={{ query, page: productsData.page }}
       isAdmin
       initialTab="products"

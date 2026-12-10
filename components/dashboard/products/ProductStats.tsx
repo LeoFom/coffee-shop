@@ -1,18 +1,32 @@
 'use client'
 
-import { useSelector } from 'react-redux'
 import DashboardCard from '../ui/DashboardCard'
-import { selectProducts } from '@/store/products/productSelectors'
 import { averageCatalogPrice } from '@/lib/products/average-price'
+import type { ProductDTO } from '@/lib/contracts/v1/schema'
 
-export default function ProductStats({ totalProducts }: { totalProducts: number }) {
-  const products = useSelector(selectProducts) ?? []
-  const withDiscount = products.filter((product) => (product.discount ?? 0) > 0).length
+export default function ProductStats({
+  totalProducts,
+  products,
+}: {
+  totalProducts: number
+  products: ProductDTO[]
+}) {
+  const withDiscount = products.filter(
+    (product) => Number(product.memberDiscountPercent) > 0,
+  ).length
 
   const stats = [
     { label: 'Total matching products', value: String(totalProducts) },
     { label: 'Discounted on this page', value: String(withDiscount) },
-    { label: 'Average on this page', value: averageCatalogPrice(products) },
+    {
+      label: 'Average on this page',
+      value: averageCatalogPrice(
+        products.map((product) => ({
+          price: (product.priceMinor / 100).toFixed(2),
+          currency: product.currency,
+        })),
+      ),
+    },
   ]
 
   return (

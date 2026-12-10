@@ -1,4 +1,4 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
   images: {
@@ -16,8 +16,7 @@ const nextConfig: NextConfig = {
         pathname: '/wp-content/uploads**',
       },
     ],
-    domains: ['api.qrserver.com', 'fabrykakavy.com'],
   },
-};
+}
 
-export default nextConfig;
+export default nextConfig

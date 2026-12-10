@@ -14,6 +14,8 @@ import {
   profileResponse,
   reservedCartWrite,
   reservedCheckoutWrite,
+  stockAdjustmentInput,
+  stockAdjustmentResponse,
 } from './schema'
 
 type Method = 'GET' | 'POST' | 'PATCH'
@@ -65,7 +67,11 @@ export async function handleV1(
   let path: string
   let body: object | undefined
   let responseSchema:
-    typeof productsResponse | typeof productResponse | typeof profileResponse | undefined
+    | typeof productsResponse
+    | typeof productResponse
+    | typeof profileResponse
+    | typeof stockAdjustmentResponse
+    | undefined
   try {
     const method = request.method as Method
     if (!['GET', 'POST', 'PATCH'].includes(method))
@@ -137,6 +143,18 @@ export async function handleV1(
       path = '/v1/admin/products'
       body = productCreateInput.parse(await request.json())
       responseSchema = productResponse
+    } else if (
+      method === 'POST' &&
+      segments.length === 4 &&
+      segments[0] === 'admin' &&
+      segments[1] === 'products' &&
+      segments[3] === 'stock-adjustments'
+    ) {
+      const { id } = productIdParam.parse({ id: segments[2] })
+      if (url.search) return error(400, 'VALIDATION_FAILED', 'Unknown query field')
+      path = `/v1/admin/products/${id}/stock-adjustments`
+      body = stockAdjustmentInput.parse(await request.json())
+      responseSchema = stockAdjustmentResponse
     } else if (
       method === 'PATCH' &&
       segments.length === 3 &&

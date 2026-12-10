@@ -1,426 +1,332 @@
-"use client";
+'use client'
 
-import DashboardButton from "@/components/dashboard/ui/DashboardButton";
-import DashboardInput from "@/components/dashboard/ui/DashboardInput";
-import DashboardTextarea from "@/components/dashboard/ui/DashboardTextarea";
-import DashboardSelect from "@/components/dashboard/ui/DashboardSelect";
+import { useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
+import { useRouter } from 'next/navigation'
+import { ZodError } from 'zod'
+import { toast } from 'sonner'
+import type { ProductDTO } from '@/lib/contracts/v1/schema'
+import { createAdminProduct, patchAdminProduct } from '@/lib/products/admin-actions'
+import {
+  emptyProductForm,
+  formToCreate,
+  formToPatch,
+  productFormFromDTO,
+  type ProductFormValues,
+} from '@/lib/products/admin-form'
+import DashboardButton from '@/components/dashboard/ui/DashboardButton'
+import DashboardInput from '@/components/dashboard/ui/DashboardInput'
+import DashboardSelect from '@/components/dashboard/ui/DashboardSelect'
+import DashboardTextarea from '@/components/dashboard/ui/DashboardTextarea'
 
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import {createProduct} from "@/lib/features/api/products/createProduct";
-import {updateProduct} from "@/lib/features/api/products/updateProduct";
-import {handleRequestNotification} from "@/lib/handler/handleRequestNotification";
-import {Dispatch, SetStateAction, useEffect} from "react";
-import {ModealModeType} from "@/dashboard/products/ProductTab";
-import {useRouter} from "next/navigation";
-import {ProductsType} from "@/types/products.types";
-import {EMPTY_PRODUCT} from "@/lib/data/products.data";
+type Props = { open: boolean; editingProduct?: ProductDTO; onClose: () => void }
+const label = 'block space-y-1 text-sm font-medium text-brand-brown'
 
-interface ProductFormPanelProps {
-  modalMode: ModealModeType;
-  editingProduct?: ProductsType;
-  open: boolean;
-  setEditingProductAction: Dispatch<SetStateAction<ProductsType | undefined>>;
-  onClose: () => void;
+function message(error: unknown): string {
+  if (error instanceof ZodError)
+    return error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ')
+  return error instanceof Error ? error.message : 'Unable to save product'
 }
 
-export default function ProductFormPanel({
-  modalMode,
-  editingProduct,
-  open,
-  onClose,
-}: ProductFormPanelProps) {
+export default function ProductFormPanel({ open, editingProduct, onClose }: Props) {
+  return open ? (
+    <ProductEditor
+      key={editingProduct?.id ?? 'new'}
+      editingProduct={editingProduct}
+      onClose={onClose}
+    />
+  ) : null
+}
+
+function ProductEditor({ editingProduct, onClose }: Omit<Props, 'open'>) {
   const router = useRouter()
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
-  } = useForm<ProductsType>({
-    defaultValues: EMPTY_PRODUCT,
-  });
+  const [error, setError] = useState('')
+  const { register, handleSubmit, control, formState } = useForm<ProductFormValues>({
+    defaultValues: editingProduct ? productFormFromDTO(editingProduct) : emptyProductForm(),
+  })
+  const category = useWatch({ control, name: 'category' })
 
-  const onSubmit = async (data: ProductsType) => {
+  const onSubmit = handleSubmit(async (values) => {
+    setError('')
+    if (
+      editingProduct?.coffeeDetails &&
+      values.category !== 'Coffee' &&
+      !window.confirm('Changing category will remove this product’s coffee details. Continue?')
+    )
+      return
     try {
-      const response =
-        modalMode === "create"
-          ? await createProduct(data)
-          : await updateProduct(data.id, data);
-
-      const result = await response.json();
-
-      console.log("(onSubmit) => result",result)
-      if (!response.ok) {
-        throw new Error(
-          result?.message || response.statusText
-        );
-      }
-
-      handleRequestNotification(
-        response,
-        result,
-        {
-          successMessage:
-            modalMode === "create"
-              ? "Product created"
-              : "Product updated",
-        }
-      );
-
-      router.refresh();
-      reset();
-      onClose();
-
-    } catch (error) {
-      console.error(error);
-
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Unexpected server error"
-      );
+      if (editingProduct)
+        await patchAdminProduct(editingProduct.id, formToPatch(values, editingProduct))
+      else await createAdminProduct(formToCreate(values))
+      toast.success(editingProduct ? 'Product updated' : 'Product created')
+      onClose()
+      router.refresh()
+    } catch (cause) {
+      const detail = message(cause)
+      setError(detail)
+      toast.error(detail)
     }
-  };
-
-  useEffect(() => {
-    if (editingProduct && modalMode === 'editing') {
-      reset(editingProduct);
-    } else {
-      reset(EMPTY_PRODUCT);
-    }
-  }, [editingProduct, modalMode, reset]);
+  })
 
   return (
-    <>
-      <div
-        className={`
-          fixed inset-0 bg-black/30 z-40 transition-opacity
-          ${open ? "opacity-100 visible" : "opacity-0 invisible"}
-        `}
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/40" role="presentation">
+      <button
+        className="absolute inset-0"
+        type="button"
+        aria-label="Close editor"
         onClick={onClose}
       />
-
       <div
-        className={`
-          fixed top-0 right-0 h-screen w-full sm:w-[620px]
-          bg-brand-bg z-50 shadow-2xl
-          transition-transform duration-300
-          flex flex-col
-          ${open ? "translate-x-0" : "translate-x-full"}
-        `}
+        className="relative flex h-full w-full max-w-2xl flex-col bg-brand-bg shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="product-editor-heading"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') onClose()
+        }}
       >
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="flex flex-col h-full"
-        >
-          <div className="px-8 py-6 border-b border-brand-brown/10 bg-white">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-2xl font-serif font-bold text-brand-brown">
-                  Create Product
-                </h2>
+        <div className="flex items-start justify-between border-b border-brand-brown/10 bg-white px-6 py-5">
+          <div>
+            <h2
+              id="product-editor-heading"
+              className="font-serif text-2xl font-bold text-brand-brown"
+            >
+              {editingProduct ? 'Edit product' : 'Create product'}
+            </h2>
+            <p className="mt-1 text-sm text-brand-muted">
+              One product represents one sellable SKU.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close editor"
+            className="text-2xl text-brand-brown"
+          >
+            ×
+          </button>
+        </div>
+        <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
+            <section className="grid gap-4 sm:grid-cols-2">
+              <label className={`${label} sm:col-span-2`}>
+                Name
+                <DashboardInput
+                  {...register('name', { required: true })}
+                  maxLength={160}
+                  autoFocus
+                  required
+                />
+              </label>
+              <label className={label}>
+                SKU
+                <DashboardInput
+                  {...register('sku')}
+                  maxLength={64}
+                  placeholder="Optional unique code"
+                />
+              </label>
+              <label className={label}>
+                Category
+                <DashboardSelect {...register('category')}>
+                  <option value="Coffee">Coffee</option>
+                  <option value="Equipment">Equipment</option>
+                  <option value="Merchandise">Merchandise</option>
+                </DashboardSelect>
+              </label>
+              <label className={`${label} sm:col-span-2`}>
+                Description
+                <DashboardTextarea {...register('description')} maxLength={10000} rows={3} />
+              </label>
+            </section>
 
-                <p className="text-brand-muted mt-1">
-                  Add a new product to your catalog.
+            <section className="grid gap-4 border-t border-brand-brown/10 pt-5 sm:grid-cols-2">
+              <label className={label}>
+                Price, UAH
+                <DashboardInput
+                  {...register('price')}
+                  inputMode="decimal"
+                  placeholder="345.00"
+                  required={!editingProduct || editingProduct.currency === 'UAH'}
+                />
+              </label>
+              {editingProduct?.currency !== 'UAH' && editingProduct && (
+                <p className="self-end text-sm text-brand-muted">
+                  Current price: {editingProduct.priceMinor / 100} {editingProduct.currency}. Leave
+                  blank to retain it, or enter a new UAH price. No automatic conversion.
                 </p>
-              </div>
+              )}
+              {!editingProduct ? (
+                <label className={label}>
+                  Initial stock, units
+                  <DashboardInput
+                    {...register('initialStockQuantity')}
+                    type="number"
+                    min={0}
+                    max={1000000}
+                    step={1}
+                    required
+                  />
+                </label>
+              ) : (
+                <p className="self-end text-sm text-brand-muted">
+                  Current stock: {editingProduct.stockQuantity}. Use “Adjust stock” in the product
+                  table to change it with a reason.
+                </p>
+              )}
+              <label className="flex items-center gap-2 text-sm text-brand-brown sm:col-span-2">
+                <input type="checkbox" {...register('isActive')} /> Active in public catalog
+              </label>
+              {editingProduct && (
+                <p className="text-sm text-brand-muted sm:col-span-2">
+                  Member discount: {editingProduct.memberDiscountPercent}% (read only; promotion
+                  rules are a later task).
+                </p>
+              )}
+            </section>
 
-              <button
-                type="button"
-                onClick={onClose}
-                className="text-2xl text-brand-muted hover:text-brand-brown"
-              >
-                ×
-              </button>
-            </div>
-          </div>
-
-          <div className="flex-1 overflow-y-auto px-8 py-8 space-y-8">
-            <section className="space-y-5">
-              <div>
-                <h3 className="font-serif font-bold text-brand-brown text-lg">
-                  General
+            {category === 'Coffee' && (
+              <section className="grid gap-4 border-t border-brand-brown/10 pt-5 sm:grid-cols-2">
+                <h3 className="font-serif text-lg font-semibold text-brand-brown sm:col-span-2">
+                  Coffee details
                 </h3>
-              </div>
-
-              <div>
-                <DashboardInput
-                  placeholder="Product Name"
-                  {...register("name", {
-                    required: "Name is required",
-                  })}
-                />
-
-                {errors.name && (
-                  <p className="text-sm text-red-500 mt-1">
-                    {errors.name.message}
-                  </p>
+                <label className={label}>
+                  Coffee type
+                  <DashboardSelect {...register('coffeeType')}>
+                    <option value="Beans">Beans</option>
+                    <option value="Ground">Ground</option>
+                    <option value="Drip">Drip</option>
+                    <option value="Capsules">Capsules</option>
+                  </DashboardSelect>
+                </label>
+                <label className={label}>
+                  Roast
+                  <DashboardSelect {...register('roast')}>
+                    <option value="">Not specified</option>
+                    <option value="Light">Light</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Dark">Dark</option>
+                  </DashboardSelect>
+                </label>
+                <label className={label}>
+                  Weight, grams
+                  <DashboardInput
+                    {...register('weightGrams')}
+                    type="number"
+                    min={1}
+                    max={100000}
+                    step={1}
+                  />
+                </label>
+                <label className={label}>
+                  Processing method
+                  <DashboardSelect {...register('processingMethod')}>
+                    <option value="">Not specified</option>
+                    <option value="Washed">Washed</option>
+                    <option value="Natural">Natural</option>
+                    <option value="Honey">Honey</option>
+                    <option value="Anaerobic">Anaerobic</option>
+                    <option value="SemiWashed">Semi washed</option>
+                  </DashboardSelect>
+                </label>
+                {(['originCountry', 'region', 'farm', 'processingStation', 'variety'] as const).map(
+                  (field) => (
+                    <label key={field} className={label}>
+                      {
+                        (
+                          {
+                            originCountry: 'Country',
+                            region: 'Region',
+                            farm: 'Farm',
+                            processingStation: 'Processing station',
+                            variety: 'Variety',
+                          } as const
+                        )[field]
+                      }
+                      <DashboardInput {...register(field)} maxLength={120} />
+                    </label>
+                  ),
                 )}
-              </div>
+                {(['altitudeMin', 'altitudeMax', 'arabicaPercent', 'robustaPercent'] as const).map(
+                  (field) => (
+                    <label key={field} className={label}>
+                      {
+                        (
+                          {
+                            altitudeMin: 'Altitude min, m',
+                            altitudeMax: 'Altitude max, m',
+                            arabicaPercent: 'Arabica %',
+                            robustaPercent: 'Robusta %',
+                          } as const
+                        )[field]
+                      }
+                      <DashboardInput
+                        {...register(field)}
+                        type="number"
+                        min={0}
+                        max={field.startsWith('altitude') ? 10000 : 100}
+                        step={1}
+                      />
+                    </label>
+                  ),
+                )}
+                <label className={label}>
+                  SCA score (0–100)
+                  <DashboardInput
+                    {...register('scaScore')}
+                    inputMode="decimal"
+                    placeholder="86.50"
+                  />
+                </label>
+                <label className={label}>
+                  Roast date
+                  <DashboardInput {...register('roastDate')} type="date" />
+                </label>
+                <label className={`${label} sm:col-span-2`}>
+                  Flavor notes, comma separated
+                  <DashboardInput {...register('flavorNotes')} placeholder="Chocolate, caramel" />
+                </label>
+                <label className={`${label} sm:col-span-2`}>
+                  Brewing methods, comma separated
+                  <DashboardInput
+                    {...register('brewingMethods')}
+                    placeholder="Espresso, V60, Aeropress"
+                  />
+                </label>
+              </section>
+            )}
 
-              {/*<DashboardInput*/}
-              {/*  placeholder="slug-name"*/}
-              {/*  {...register("slug")}*/}
-              {/*/>*/}
-
-              <DashboardTextarea
-                minLength={10}
-                placeholder="Description..."
-                {...register("description")}
-              />
+            <section className="space-y-2 border-t border-brand-brown/10 pt-5">
+              <label className={label}>
+                Photo HTTPS URL
+                <DashboardInput
+                  {...register('imageUrl')}
+                  type="url"
+                  maxLength={2048}
+                  placeholder="https://approved-host.example/photo.webp"
+                />
+              </label>
+              <p className="text-xs text-brand-muted">
+                Only hosts approved by the API are accepted. Leave empty for a placeholder; no file
+                upload is configured.
+              </p>
             </section>
-
-            <section className="space-y-5">
-              <h3 className="font-serif font-bold text-brand-brown text-lg">
-                Pricing
-              </h3>
-
-              <div className="grid grid-cols-2 gap-4">
-                <DashboardInput
-                  type="number"
-                  placeholder="Price"
-                  {...register("price", {
-                    valueAsNumber: true,
-                    required: "Price is required",
-                    min: {
-                      value: 0,
-                      message: "Price must be positive",
-                    },
-                  })}
-                />
-
-                <DashboardInput
-                  type="number"
-                  placeholder="Discount %"
-                  {...register("discount", {
-                    valueAsNumber: true,
-                  })}
-                />
-              </div>
-            </section>
-
-            <section className="space-y-5">
-              <h3 className="font-serif font-bold text-brand-brown text-lg">
-                Organization
-              </h3>
-
-              <DashboardSelect
-                {...register("category", {
-                  required: "Category is required",
-                })}
-              >
-                <option value="">Select Category</option>
-                <option value="Coffee">Coffee</option>
-                <option value="Equipment">Equipment</option>
-                <option value="Merchandise">Merchandise</option>
-              </DashboardSelect>
-
-              <DashboardSelect {...register("coffeeDetails.roast")}>
-                <option value="">Select Roast</option>
-                <option value="Light">Light</option>
-                <option value="Medium">Medium</option>
-                <option value="Dark">Dark</option>
-              </DashboardSelect>
-            </section>
-
-            <section className="space-y-5">
-              <h3 className="font-serif font-bold text-brand-brown text-lg">
-                Coffee Details
-              </h3>
-
-              <div className="grid grid-cols-2 gap-4">
-
-                <DashboardSelect {...register("coffeeDetails.coffeeType")}>
-                  <option value="">Coffee Type</option>
-                  <option value="Beans">Beans</option>
-                  <option value="Ground">Ground</option>
-                  <option value="Drip">Drip</option>
-                  <option value="Capsules">Capsules</option>
-                </DashboardSelect>
-
-                <DashboardInput
-                  placeholder="Weight (grams)"
-                  type="number"
-                  {...register("coffeeDetails.weightGrams", {
-                    valueAsNumber: true,
-                  })}
-                />
-
-                <DashboardInput
-                  placeholder="Country"
-                  {...register("coffeeDetails.originCountry")}
-                />
-
-                <DashboardInput
-                  placeholder="Region"
-                  {...register("coffeeDetails.region")}
-                />
-
-                <DashboardInput
-                  placeholder="Farm"
-                  {...register("coffeeDetails.farm")}
-                />
-
-                <DashboardInput
-                  placeholder="Processing Station"
-                  {...register("coffeeDetails.processingStation")}
-                />
-
-                <DashboardInput
-                  placeholder="Variety"
-                  {...register("coffeeDetails.variety")}
-                />
-
-                <DashboardSelect
-                  {...register("coffeeDetails.processingMethod")}
-                >
-                  <option value="">
-                    Processing Method
-                  </option>
-
-                  <option value="Washed">
-                    Washed
-                  </option>
-
-                  <option value="Natural">
-                    Natural
-                  </option>
-
-                  <option value="Honey">
-                    Honey
-                  </option>
-
-                  <option value="Anaerobic">
-                    Anaerobic
-                  </option>
-
-                  <option value="SemiWashed">
-                    Semi Washed
-                  </option>
-                </DashboardSelect>
-
-                <DashboardInput
-                  type="number"
-                  placeholder="Altitude Min"
-                  {...register("coffeeDetails.altitudeMin", {
-                    valueAsNumber: true,
-                  })}
-                />
-
-                <DashboardInput
-                  type="number"
-                  placeholder="Altitude Max"
-                  {...register("coffeeDetails.altitudeMax", {
-                    valueAsNumber: true,
-                  })}
-                />
-
-                <DashboardInput
-                  type="number"
-                  placeholder="SCA Score"
-                  {...register("coffeeDetails.scaScore", {
-                    valueAsNumber: true,
-                  })}
-                />
-              </div>
-            </section>
-
-            <section className="space-y-5">
-              <h3 className="font-serif font-bold text-brand-brown text-lg">
-                Taste Profile
-              </h3>
-
-              <div className="grid grid-cols-2 gap-4">
-
-                <DashboardInput
-                  type="number"
-                  placeholder="Acidity (1-5)"
-                  {...register("coffeeDetails.acidity", {
-                    valueAsNumber: true,
-                  })}
-                />
-
-                <DashboardInput
-                  type="number"
-                  placeholder="Sweetness (1-5)"
-                  {...register("coffeeDetails.sweetness", {
-                    valueAsNumber: true,
-                  })}
-                />
-
-                <DashboardInput
-                  type="number"
-                  placeholder="Bitterness (1-5)"
-                  {...register("coffeeDetails.bitterness", {
-                    valueAsNumber: true,
-                  })}
-                />
-
-                <DashboardInput
-                  type="number"
-                  placeholder="Body (1-5)"
-                  {...register("coffeeDetails.body", {
-                    valueAsNumber: true,
-                  })}
-                />
-
-                <DashboardInput
-                  type="number"
-                  placeholder="Arabica %"
-                  {...register("coffeeDetails.arabicaPercent", {
-                    valueAsNumber: true,
-                  })}
-                />
-
-                <DashboardInput
-                  type="number"
-                  placeholder="Robusta %"
-                  {...register("coffeeDetails.robustaPercent", {
-                    valueAsNumber: true,
-                  })}
-                />
-
-                {/*<DashboardInput*/}
-                {/*  placeholder="Chocolate, Caramel, Orange"*/}
-                {/*  {...register("coffeeDetails.flavorNotesText")}*/}
-                {/*/>*/}
-
-                {/*<DashboardInput*/}
-                {/*  placeholder="Espresso, V60, Aeropress"*/}
-                {/*  {...register("coffeeDetails.brewingMethodsText")}*/}
-                {/*/>*/}
-              </div>
-            </section>
-
-            <section className="space-y-5">
-              <h3 className="font-serif font-bold text-brand-brown text-lg">
-                Media
-              </h3>
-
-              <DashboardInput
-                placeholder="Image URL"
-                {...register("imageUrl")}
-              />
-            </section>
+            {error && (
+              <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                {error}
+              </p>
+            )}
           </div>
-
-          <div className="sticky bottom-0 bg-white border-t border-brand-brown/10 p-6">
-            <div className="flex items-center justify-end gap-3">
-              <DashboardButton
-                type="button"
-                variant="secondary"
-                onClick={onClose}
-              >
-                Cancel
-              </DashboardButton>
-
-              <DashboardButton type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Saving..." : "Save Product"}
-              </DashboardButton>
-            </div>
+          <div className="flex justify-end gap-3 border-t border-brand-brown/10 bg-white p-5">
+            <DashboardButton type="button" variant="secondary" onClick={onClose}>
+              Cancel
+            </DashboardButton>
+            <DashboardButton type="submit" disabled={formState.isSubmitting}>
+              {formState.isSubmitting ? 'Saving…' : 'Save product'}
+            </DashboardButton>
           </div>
         </form>
       </div>
-    </>
-  );
+    </div>
+  )
 }

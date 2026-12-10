@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { useDispatch } from 'react-redux'
 import { useRouter } from 'next/navigation'
 import { ProductsType } from '@/types/products.types'
-import Image from 'next/image'
+import ProductPhoto from '@/components/shop/ProductPhoto'
 import { setCartItems } from '@/store/cart/cartSlice'
 import { addProductToCart, cartPriceAtAdding } from '@/utils/addProductToCart'
 import { getCartItems } from '@/lib/features/api/cart/getCartItems'
@@ -54,16 +54,12 @@ export default function CatalogProductCard({ product }: CatalogProductCardProps)
       <div className="relative bg-card-sand w-full h-56 flex items-center justify-center">
         <span className="text-brand-brown/40 font-serif font-medium">{product.category}</span>
 
-        {product.imageUrl ? (
-          <Image
-            src={product.imageUrl}
-            alt={product.name}
-            sizes="(max-width: 640px) 100vw, 33vw"
-            fill
-          />
-        ) : (
-          <span className="text-sm text-brand-muted">Photo coming soon</span>
-        )}
+        <ProductPhoto
+          key={product.imageUrl}
+          src={product.imageUrl}
+          alt={product.name}
+          sizes="(max-width: 640px) 100vw, 33vw"
+        />
       </div>
 
       <div className="p-5 flex flex-col flex-grow">

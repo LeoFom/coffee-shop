@@ -1,24 +1,49 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
 import ProductStats from '@/components/dashboard/products/ProductStats'
 import ProductToolbar from '@/components/dashboard/products/ProductToolbar'
 import ProductTable from '@/components/dashboard/products/ProductTable'
 import ProductFormPanel from '@/components/dashboard/products/ProductFormPanel'
-import { ProductsType } from '@/types/products.types'
+import StockAdjustmentPanel from '@/components/dashboard/products/StockAdjustmentPanel'
+import type { ProductDTO } from '@/lib/contracts/v1/schema'
+import { patchAdminProduct } from '@/lib/products/admin-actions'
 import Link from 'next/link'
 import { listHref, type AdminListQuery } from '@/lib/products/list-query'
 
-export type ModealModeType = 'create' | 'editing' | null
-
 export default function ProductTab({
   list,
+  products,
 }: {
   list: { query: AdminListQuery; page: { number: number; size: number; total: number } }
+  products: ProductDTO[]
 }) {
-  const [modalMode, setModalMode] = useState<ModealModeType>(null)
+  const router = useRouter()
+  const [editorOpen, setEditorOpen] = useState(false)
+  const [editingProduct, setEditingProduct] = useState<ProductDTO | undefined>()
+  const [adjustingProduct, setAdjustingProduct] = useState<ProductDTO | undefined>()
+  const [busyId, setBusyId] = useState<string | null>(null)
 
-  const [editingProduct, setEditingProduct] = useState<ProductsType | undefined>(undefined)
+  async function archive(product: ProductDTO) {
+    if (
+      !window.confirm(
+        `Archive “${product.name}”? It will disappear from the public catalog; order history is retained.`,
+      )
+    )
+      return
+    setBusyId(product.id)
+    try {
+      await patchAdminProduct(product.id, { expectedRevision: product.revision, isActive: false })
+      toast.success('Product archived')
+      router.refresh()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not archive product')
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -26,30 +51,31 @@ export default function ProductTab({
         <h1 className="text-4xl font-serif font-bold text-brand-brown mb-2">Products</h1>
 
         <p className="text-brand-muted max-w-2xl">
-          Manage your catalog, pricing, discounts and product availability.
-        </p>
-        <p className="mt-3 text-sm text-brand-muted">
-          Create, edit and archive actions are being updated. The product list and filters are
-          available.
+          Manage catalog details, stock and availability.
         </p>
       </div>
 
       <div className="space-y-6">
-        <ProductStats totalProducts={list.page.total} />
+        <ProductStats totalProducts={list.page.total} products={products} />
 
         <ProductToolbar
           key={JSON.stringify(list.query)}
           query={list.query}
           onCreate={() => {
-            setModalMode('create')
+            setEditingProduct(undefined)
+            setEditorOpen(true)
           }}
         />
 
         <ProductTable
-          onEdit={() => {
-            setModalMode('editing')
+          products={products}
+          busyId={busyId}
+          onEdit={(product) => {
+            setEditingProduct(product)
+            setEditorOpen(true)
           }}
-          setEditingProductAction={setEditingProduct}
+          onAdjust={setAdjustingProduct}
+          onArchive={archive}
         />
         <nav
           aria-label="Admin product pages"
@@ -83,14 +109,16 @@ export default function ProductTab({
       </div>
 
       <ProductFormPanel
-        open={!!modalMode}
-        modalMode={modalMode}
+        open={editorOpen}
         editingProduct={editingProduct}
-        setEditingProductAction={setEditingProduct}
         onClose={() => {
+          setEditorOpen(false)
           setEditingProduct(undefined)
-          setModalMode(null)
         }}
+      />
+      <StockAdjustmentPanel
+        product={adjustingProduct}
+        onClose={() => setAdjustingProduct(undefined)}
       />
     </div>
   )

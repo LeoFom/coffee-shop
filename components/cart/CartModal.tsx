@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { removeFromCart, updateQuantity } from '@/store/cart/cartSlice'
 import Button from '@/ui/ButtonSecond'
 import { cartSelectors } from '@/store/cart/cartSelectors'
-import Image from 'next/image'
+import ProductPhoto from '@/components/shop/ProductPhoto'
 import { useRouter } from 'next/navigation'
 import { fetchWithAuth } from '@/lib/auth/fetchWithAuth'
 
@@ -105,16 +105,12 @@ export default function CartModal({ isOpen, onClose }: CartModalProps) {
               return (
                 <div key={item.id} className="flex gap-4 items-center">
                   <div className="relative w-20 h-20 bg-card-sand rounded-xl flex-shrink-0 flex items-center justify-center text-xs text-brand-brown/40">
-                    <span className="text-brand-brown/40 font-serif text-xl">
-                      {item.product?.imageUrl && (
-                        <Image
-                          src={item.product?.imageUrl ?? '/'}
-                          alt={item.product?.name ?? ''}
-                          fill
-                          objectFit={'cover'}
-                        />
-                      )}
-                    </span>
+                    <ProductPhoto
+                      key={item.product?.imageUrl ?? 'none'}
+                      src={item.product?.imageUrl}
+                      alt={item.product?.name ?? 'Product'}
+                      sizes="80px"
+                    />
                   </div>
 
                   <div className="flex-1">

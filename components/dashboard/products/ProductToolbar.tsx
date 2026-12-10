@@ -91,7 +91,7 @@ export default function ProductToolbar({
             Apply
           </button>
         </form>
-        <DashboardButton onClick={onCreate} disabled title="Product editing is being updated">
+        <DashboardButton type="button" onClick={onCreate}>
           + Add Product
         </DashboardButton>
       </div>

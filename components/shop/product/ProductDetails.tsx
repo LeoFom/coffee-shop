@@ -1,6 +1,6 @@
 import ProductActions from './ProductActions'
 import ProductInfo from './ProductInfo'
-import Image from 'next/image'
+import ProductPhoto from '@/components/shop/ProductPhoto'
 import MyContainer from '@/ui/MyContainer'
 import type { ProductsType } from '@/types/products.types'
 
@@ -13,16 +13,12 @@ export default function ProductDetails({ product }: Props) {
     <div className="bg-brand-bg min-h-screen px-6 pt-20 pb-10">
       <MyContainer className="flex items-center justify-between gap-20">
         <div className="relative bg-card-sand rounded-3xl h-[450px] w-[500px] flex items-center justify-center">
-          <span className="text-brand-brown/40 font-serif text-xl">
-            {product?.imageUrl && (
-              <Image
-                src={product?.imageUrl ?? '/'}
-                alt={product?.name ?? ''}
-                fill
-                objectFit={'cover'}
-              />
-            )}
-          </span>
+          <ProductPhoto
+            key={product.imageUrl}
+            src={product.imageUrl}
+            alt={product.name}
+            sizes="(max-width: 768px) 100vw, 500px"
+          />
 
           {product.discount && (
             <div className="absolute top-4 left-4 bg-brand-brown text-white text-xs px-3 py-1 rounded-full font-bold">

@@ -13,6 +13,7 @@ import { ProductsType } from '@/types/products.types'
 import { Order } from '@/types/orders.types'
 import { DASHBOARD_TABS } from '@/lib/data/dashboard.data'
 import type { AdminListQuery } from '@/lib/products/list-query'
+import type { ProductDTO } from '@/lib/contracts/v1/schema'
 
 type ProductListView = {
   query: AdminListQuery
@@ -28,6 +29,7 @@ const EMPTY_OVERVIEW: DashboardOverviewStats = {
 
 interface DashboardPageInterface {
   productsData: ProductsType[]
+  adminProducts?: ProductDTO[]
   isAdmin: boolean
   initialTab?: string
   overview?: DashboardOverviewStats
@@ -41,6 +43,7 @@ export default function DashboardPage(props: DashboardPageInterface) {
 
 function DashboardPageContent({
   productsData,
+  adminProducts = [],
   isAdmin,
   initialTab = 'overview',
   overview = EMPTY_OVERVIEW,
@@ -87,7 +90,9 @@ function DashboardPageContent({
       <div className="min-h-[400px]">
         {activeTab === 'overview' && <DashboardStats {...overview} />}
 
-        {activeTab === 'products' && admin && productList && <ProductTab list={productList} />}
+        {activeTab === 'products' && admin && productList && (
+          <ProductTab list={productList} products={adminProducts} />
+        )}
 
         {activeTab === 'orders' && <OrdersList orders={orders} />}
 
