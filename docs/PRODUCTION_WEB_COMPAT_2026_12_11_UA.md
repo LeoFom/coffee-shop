@@ -1,6 +1,6 @@
 # Сумісність чинного production web із новим API
 
-Production Vercel deployment `dpl_6ZJquJL4HBzXCBbmSdYEyFoEAnXo` працює на web commit `a31adeb384121d678d6617f33045f8bb88f3158a`. Кандидат API: `9f409ff8a645bd0c3310752602566df3e0208873`. Перевірка у `verify-c3-5-pair.yml` запускає ці точні версії поруч із новим web на одноразовій PostgreSQL і надсилає запити через старий Next BFF. У production записів не створює.
+Production Vercel deployment `dpl_6ZJquJL4HBzXCBbmSdYEyFoEAnXo` працює на web commit `a31adeb384121d678d6617f33045f8bb88f3158a`. Кандидат API: `9f409ff8a645bd0c3310752602566df3e0208873`. Перевірка у `verify-c3-5-pair.yml` запускає ці точні версії поруч із новим web на одноразовій PostgreSQL і надсилає запити через старий Next BFF. Старий BFF працює в dev-режимі для локального HTTP; його production-збірка вимагає HTTPS API. Це перевірка маршрутів/контрактів, не production Secure cookies або TLS. У production записів не створює.
 
 | Дія старого web                      | Маршрут API                            | Поведінка нового API             |
 | ------------------------------------ | -------------------------------------- | -------------------------------- |
@@ -15,6 +15,6 @@ Production Vercel deployment `dpl_6ZJquJL4HBzXCBbmSdYEyFoEAnXo` працює н�
 
 1. Спочатку підняти відокремлену тестову пару нових web/API з тестовою PostgreSQL і синтетичними даними. Не спрямовувати Vercel preview на production API/DB для записів.
 2. У release manifest зафіксувати точні SHA, міграції, backup, цілі deployment і спосіб відкату. Перед production повторити перевірку кількості записів та migration ledger; при появі записів перевірити upgrade на актуальній копії.
-3. Production переключати узгоджено, з коротким контрольованим вікном; вважати старий checkout недоступним, доки обидва компоненти не оновлено. Перевірити Vercel Production Branch і Render auto-deploy перед дією. Не повертати старий web окремо від API без перевірки сумісності.
+3. Перед production провести HTTPS smoke обох production-збірок із тестовою БД. Переключати узгоджено, з коротким контрольованим вікном; вважати старий checkout недоступним, доки обидва компоненти не оновлено. Перевірити Vercel Production Branch і Render auto-deploy перед дією. Не повертати старий web окремо від API без перевірки сумісності.
 
 Реальний checkout нового web залишається вимкненим до C4/C5 та рішення щодо доставки. Цей документ не є дозволом на production deploy.
