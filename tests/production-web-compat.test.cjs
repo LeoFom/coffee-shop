@@ -5,7 +5,7 @@ const { randomUUID } = require('node:crypto')
 const { prisma } = require('../../api/dist/config/prisma')
 
 const api = 'http://127.0.0.1:3001'
-const oldWeb = 'http://127.0.0.1:3002'
+const oldWeb = 'http://localhost:3002'
 
 async function request(url, method, body, cookie) {
   return fetch(url, {
@@ -31,6 +31,16 @@ async function main() {
     assert.equal(registration.status, 201)
 
     const login = await request(`${oldWeb}/api/auth/log-in`, 'POST', { email, password })
+    if (login.status !== 200) {
+      const body = await login
+        .clone()
+        .json()
+        .catch(() => ({}))
+      console.log('Legacy login diagnostic', {
+        status: login.status,
+        reason: body.message === 'Invalid request origin' ? 'origin_mismatch' : 'other',
+      })
+    }
     assert.equal(login.status, 200)
     const cookie = login.headers
       .getSetCookie()
