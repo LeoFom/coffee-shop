@@ -1,5 +1,6 @@
-import Link from 'next/link';
-import { Order, OrderStatus } from '@/types/orders.types';
+import Link from 'next/link'
+import { Order, OrderStatus } from '@/types/orders.types'
+import { formatOrderMoney } from '@/lib/orders/format-money'
 
 const STATUS_STYLES: Record<OrderStatus, string> = {
   Pending: 'bg-brand-accent/20 text-brand-brown border-brand-accent',
@@ -9,20 +10,18 @@ const STATUS_STYLES: Record<OrderStatus, string> = {
   Delivered: 'bg-green-100 text-green-800 border-green-200',
   Cancelled: 'bg-red-100 text-red-800 border-red-200',
   Refunded: 'bg-red-100 text-red-800 border-red-200',
-};
+}
 
 const StatusBadge = ({ status }: { status: OrderStatus }) => {
   return (
-    <span
-      className={`px-3 py-1 rounded-full text-xs font-bold border ${STATUS_STYLES[status]}`}
-    >
+    <span className={`px-3 py-1 rounded-full text-xs font-bold border ${STATUS_STYLES[status]}`}>
       {status}
     </span>
-  );
-};
+  )
+}
 
 function linePrice(unitPrice: number, discountPercent: number, quantity: number) {
-  return unitPrice * (1 - discountPercent / 100) * quantity;
+  return unitPrice * (1 - discountPercent / 100) * quantity
 }
 
 export default function OrdersList({ orders }: { orders: Order[] }) {
@@ -34,7 +33,7 @@ export default function OrdersList({ orders }: { orders: Order[] }) {
           Start shopping
         </Link>
       </div>
-    );
+    )
   }
 
   return (
@@ -53,9 +52,7 @@ export default function OrdersList({ orders }: { orders: Order[] }) {
                 <p className="font-medium text-brand-text">{order.orderNumber}</p>
               </div>
               <div>
-                <p className="text-xs text-brand-muted uppercase tracking-wider mb-1">
-                  Date
-                </p>
+                <p className="text-xs text-brand-muted uppercase tracking-wider mb-1">Date</p>
                 <p className="font-medium text-brand-text">
                   {new Date(order.placedAt).toLocaleDateString('en-US', {
                     month: 'short',
@@ -65,11 +62,9 @@ export default function OrdersList({ orders }: { orders: Order[] }) {
                 </p>
               </div>
               <div>
-                <p className="text-xs text-brand-muted uppercase tracking-wider mb-1">
-                  Total
-                </p>
+                <p className="text-xs text-brand-muted uppercase tracking-wider mb-1">Total</p>
                 <p className="font-bold text-brand-brown">
-                  ${order.totalAmount.toFixed(2)}
+                  {formatOrderMoney(order.totalAmount, order.currency)}
                 </p>
               </div>
             </div>
@@ -92,20 +87,16 @@ export default function OrdersList({ orders }: { orders: Order[] }) {
                       </span>
                     </div>
                     <div>
-                      <h4 className="font-serif font-bold text-brand-brown">
-                        {item.productName}
-                      </h4>
+                      <h4 className="font-serif font-bold text-brand-brown">{item.productName}</h4>
                       <p className="text-sm text-brand-muted">Qty: {item.quantity}</p>
                     </div>
                   </div>
                   <div className="text-right">
                     <p className="font-medium text-brand-text">
-                      $
-                      {linePrice(
-                        item.unitPrice,
-                        item.discountPercent,
-                        item.quantity
-                      ).toFixed(2)}
+                      {formatOrderMoney(
+                        linePrice(item.unitPrice, item.discountPercent, item.quantity),
+                        order.currency,
+                      )}
                     </p>
                   </div>
                 </li>
@@ -115,5 +106,5 @@ export default function OrdersList({ orders }: { orders: Order[] }) {
         </div>
       ))}
     </div>
-  );
+  )
 }
