@@ -36,8 +36,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: LeoFom/fastify-prisma-app
-          ref: 66a7f41c5087eac112c11913a3d58c6cce99b0ad
+          ref: 9f409ff8a645bd0c3310752602566df3e0208873
           path: api
+      - uses: actions/checkout@v4
+        with:
+          repository: LeoFom/coffee-shop
+          ref: a31adeb384121d678d6617f33045f8bb88f3158a
+          path: legacy-web
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -49,14 +54,21 @@ jobs:
         working-directory: web
       - run: npm run build
         working-directory: web
+      - run: npm ci
+        working-directory: legacy-web
+      - run: npm run build
+        working-directory: legacy-web
       - run: nohup npm start > /tmp/coffeo-api.log 2>&1 &
         working-directory: api
       - run: nohup npm start -- -p 3000 > /tmp/coffeo-web.log 2>&1 &
         working-directory: web
+      - run: nohup npm start -- -p 3002 > /tmp/coffeo-legacy-web.log 2>&1 &
+        working-directory: legacy-web
       - run: |
           for i in {1..30}; do
-            if curl --fail --silent http://localhost:3001/health/ready > /dev/null && curl --fail --silent http://localhost:3000/shop > /dev/null; then exit 0; fi
+            if curl --fail --silent http://localhost:3001/health/ready > /dev/null && curl --fail --silent http://localhost:3000/shop > /dev/null && curl --fail --silent http://localhost:3002/shop > /dev/null; then exit 0; fi
             sleep 1
           done
           exit 1
       - run: node web/tests/c3-5-browser.test.cjs
+      - run: node web/tests/production-web-compat.test.cjs
