@@ -12,6 +12,7 @@ async function request(url, method, body, cookie) {
     method,
     headers: {
       'Content-Type': 'application/json',
+      ...(url.startsWith(oldWeb) && !['GET', 'HEAD'].includes(method) ? { origin: oldWeb } : {}),
       ...(cookie ? { cookie } : {}),
       ...(url.startsWith(api) ? { 'x-coffeo-api-key': process.env.INTERNAL_API_KEY } : {}),
     },
