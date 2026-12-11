@@ -10,7 +10,7 @@ import { cartSelectors } from '@/store/cart/cartSelectors'
 import { AuthContext } from '@/components/providers/AuthProvider'
 import { LogoutButton } from '@/components/logout-button'
 
-export default function Header() {
+export default function Header({ testCheckoutEnabled }: { testCheckoutEnabled: boolean }) {
   const [isCartOpen, setIsCartOpen] = useState(false)
   const auth = useContext(AuthContext)
   const cartItemsCount = useSelector(cartSelectors.getCartItemsCount)
@@ -94,7 +94,11 @@ export default function Header() {
           </div>
         </MyContainer>
       </header>
-      <CartModal isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
+      <CartModal
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        testCheckoutEnabled={testCheckoutEnabled}
+      />
     </>
   )
 }

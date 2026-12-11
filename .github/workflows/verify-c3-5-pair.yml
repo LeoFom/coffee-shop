@@ -1,7 +1,7 @@
 name: Verify C3.5 order history pair
 on:
   push:
-    branches: [codex/c3-5-order-history-ui]
+    branches: [codex/c3-5-order-history-ui, codex/staging]
 permissions:
   contents: read
 jobs:

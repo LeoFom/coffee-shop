@@ -1,4 +1,5 @@
 'use client'
+import Link from 'next/link'
 import { useSelector } from 'react-redux'
 import { useState } from 'react'
 import { cartSelectors } from '@/store/cart/cartSelectors'
@@ -10,9 +11,10 @@ import { toast } from 'sonner'
 interface CartModalProps {
   isOpen: boolean
   onClose: () => void
+  testCheckoutEnabled: boolean
 }
 
-export default function CartModal({ isOpen, onClose }: CartModalProps) {
+export default function CartModal({ isOpen, onClose, testCheckoutEnabled }: CartModalProps) {
   const cartItems = useSelector(cartSelectors.getCartItems)
   const router = useRouter()
   const [busy, setBusy] = useState(false)
@@ -146,9 +148,22 @@ export default function CartModal({ isOpen, onClose }: CartModalProps) {
                 {money(totalPrice)}
               </span>
             </div>
-            <p className="text-sm text-brand-muted">
-              Checkout will open after stock reservation and order recovery are ready.
-            </p>
+            {testCheckoutEnabled ? (
+              <>
+                <Link
+                  href="/checkout"
+                  onClick={onClose}
+                  className="block rounded-xl bg-brand-brown px-4 py-3 text-center font-semibold text-white"
+                >
+                  Тестове оформлення
+                </Link>
+                <p className="mt-2 text-sm text-brand-muted">Лише синтетичні дані.</p>
+              </>
+            ) : (
+              <p className="text-sm text-brand-muted">
+                Checkout will open after stock reservation and order recovery are ready.
+              </p>
+            )}
           </div>
         )}
       </div>

@@ -42,7 +42,7 @@ export default async function RootLayout({
       >
         <StoreProvider>
           <AuthProvider initialUser={auth.kind === 'authenticated' ? auth.user : null}>
-            <Header />
+            <Header testCheckoutEnabled={process.env.COFFEO_TEST_CHECKOUT_UI === '1'} />
             <div className={'pt-[96px]'}>{children}</div>
             <Toaster
               position="top-right"

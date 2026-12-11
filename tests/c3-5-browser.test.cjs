@@ -16,6 +16,7 @@ async function main() {
   assert.match(process.env.DATABASE_URL ?? '', /@localhost:5432\/coffeo_c35$/)
   let browser
   let userId
+  let productId
   const orderIds = []
   try {
     const user = await prisma.user.create({
@@ -74,6 +75,22 @@ async function main() {
       })
       orderIds.push(row.id)
     }
+    const suffix = randomUUID().slice(0, 8)
+    const productSlug = `staging-cart-${suffix}`
+    const productDescription = `Synthetic product description ${suffix}`
+    const product = await prisma.product.create({
+      data: {
+        name: `Synthetic staging coffee ${suffix}`,
+        slug: productSlug,
+        description: productDescription,
+        category: 'Coffee',
+        price: '12.34',
+        currency: 'UAH',
+        stockQuantity: 2,
+        isActive: true,
+      },
+    })
+    productId = product.id
     browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--no-sandbox'] })
     const context = await browser.newContext()
     await context.addCookies([
@@ -93,10 +110,20 @@ async function main() {
     assert.match(text, /23[,.]49\s*(?:\$|USD)/)
     assert.match(text, /12[,.]34\s*(?:₴|UAH)/)
     assert.equal(await prisma.order.count({ where: { userId } }), 2)
-    process.stdout.write('C3.5 mixed USD and UAH order history through browser → BFF → API PASS\n')
+    await page.goto(`http://localhost:3000/shop/${productSlug}`)
+    await page.getByText(productDescription).waitFor()
+    await page.getByRole('button', { name: 'Add to Cart' }).click()
+    await page.locator('#cart').click()
+    await page.getByRole('link', { name: 'Тестове оформлення' }).click()
+    await page.getByRole('heading', { name: 'Оформлення замовлення' }).waitFor()
+    process.stdout.write(
+      'C3.5 order history, product description and staging cart navigation PASS\n',
+    )
   } finally {
     await browser?.close()
     if (orderIds.length) await prisma.order.deleteMany({ where: { id: { in: orderIds } } })
+    if (userId) await prisma.cartItem.deleteMany({ where: { userId } })
+    if (productId) await prisma.product.deleteMany({ where: { id: productId } })
     if (userId) await prisma.user.deleteMany({ where: { id: userId } })
     await prisma.$disconnect()
   }

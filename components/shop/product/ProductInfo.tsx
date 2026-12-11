@@ -20,10 +20,9 @@ export default function ProductInfo({ product }: { product: ProductsType }) {
         <span className="text-3xl font-bold text-brand-brown">{money(Number(product.price))}</span>
       </div>
 
-      <p className="text-brand-muted leading-relaxed">
-        Freshly roasted coffee with rich aroma and balanced flavor. Perfect for daily brewing and
-        special moments.
-      </p>
+      {product.description.trim() ? (
+        <p className="text-brand-muted leading-relaxed">{product.description}</p>
+      ) : null}
     </div>
   )
 }
