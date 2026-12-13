@@ -11,6 +11,8 @@ import {
   orderIdParam,
   orderListQuery,
   orderListResponse,
+  orderTransitionInput,
+  orderTransitionResponse,
   adminProductQuery,
   productCreateInput,
   productIdParam,
@@ -90,6 +92,7 @@ export async function handleV1(
     | typeof checkoutReceiptDTO
     | typeof orderListResponse
     | typeof orderDetailResponse
+    | typeof orderTransitionResponse
     | undefined
   try {
     const method = request.method as Method
@@ -144,6 +147,18 @@ export async function handleV1(
       const { id } = orderIdParam.parse({ id: segments[isAdmin ? 2 : 1] })
       path = `${isAdmin ? '/v1/admin/orders' : '/v1/orders'}/${id}`
       responseSchema = orderDetailResponse
+    } else if (
+      method === 'POST' &&
+      segments.length === 4 &&
+      segments[0] === 'admin' &&
+      segments[1] === 'orders' &&
+      segments[3] === 'actions'
+    ) {
+      if (url.search) return error(400, 'VALIDATION_FAILED', 'Unknown query field')
+      const { id } = orderIdParam.parse({ id: segments[2] })
+      path = `/v1/admin/orders/${id}/actions`
+      body = orderTransitionInput.parse(await request.json())
+      responseSchema = orderTransitionResponse
     } else if (
       method === 'GET' &&
       segments.length === 3 &&

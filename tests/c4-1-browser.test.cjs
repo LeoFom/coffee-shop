@@ -84,7 +84,7 @@ async function main() {
     const recent = await makeOrder(owner.user.id, 'RECENT', '2026-01-03T12:00:00.000Z', 'UAH')
     await makeOrder(stranger.user.id, 'OTHER', '2026-01-02T12:00:00.000Z', 'UAH')
     browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--no-sandbox'] })
-    const get = async (access, path) => {
+    const request = async (access, path, method = 'GET', body) => {
       const context = await browser.newContext()
       if (access)
         await context.addCookies([
@@ -98,13 +98,22 @@ async function main() {
         ])
       const page = await context.newPage()
       await page.goto('http://localhost:3000/shop')
-      const result = await page.evaluate(async (url) => {
-        const response = await fetch(url)
-        return { status: response.status, body: await response.json() }
-      }, path)
+      const result = await page.evaluate(
+        async ({ url, method, body }) => {
+          const response = await fetch(url, {
+            method,
+            ...(body === undefined
+              ? {}
+              : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+          })
+          return { status: response.status, body: await response.json() }
+        },
+        { url: path, method, body },
+      )
       await context.close()
       return result
     }
+    const get = (access, path) => request(access, path)
     assert.equal((await get(null, '/api/v1/orders')).status, 401)
     const list = await get(owner.access, '/api/v1/orders?pageSize=1')
     assert.equal(list.status, 200, JSON.stringify(list.body))
@@ -127,7 +136,23 @@ async function main() {
     assert.equal(detail.body.data.contact.email, 'synthetic-buyer@example.test')
     assert.equal('userId' in detail.body.data, false)
     assert.equal((await get(admin.access, '/api/v1/admin/orders?dateFrom=bad')).status, 400)
-    process.stdout.write('C4.1 browser → BFF → API order queries PASS\n')
+    const action = {
+      action: 'cancel',
+      operationId: randomUUID(),
+      expectedRevision: 0,
+      reason: 'Synthetic legacy cancellation',
+    }
+    const actionPath = `/api/v1/admin/orders/${old.id}/actions`
+    assert.equal((await request(owner.access, actionPath, 'POST', action)).status, 403)
+    const cancelled = await request(admin.access, actionPath, 'POST', action)
+    assert.equal(cancelled.status, 200, JSON.stringify(cancelled.body))
+    assert.equal(cancelled.body.data.inventoryState, 'LegacyUntracked')
+    assert.equal((await request(admin.access, actionPath, 'POST', action)).body.replayed, true)
+    assert.equal(
+      await prisma.stockMovement.count({ where: { orderId: old.id, kind: 'Release' } }),
+      0,
+    )
+    process.stdout.write('C4.2 browser → BFF → API order reads and transition PASS\n')
   } finally {
     await browser?.close()
     if (orderIds.length) await prisma.order.deleteMany({ where: { id: { in: orderIds } } })

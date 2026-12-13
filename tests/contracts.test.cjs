@@ -140,6 +140,7 @@ test('C4.1 order reads validate queries, detail IDs, and upstream DTOs', async (
     id,
     orderNumber: 'SYN-1',
     status: 'Pending',
+    revision: 0,
     currency: 'UAH',
     totalMinor: 2349,
     itemCount: 1,
@@ -230,6 +231,69 @@ test('C4.1 order reads validate queries, detail IDs, and upstream DTOs', async (
     }),
   )
   assert.equal(bad.status, 502)
+})
+
+test('C4.2 BFF accepts only typed admin order actions and validates result', async () => {
+  const id = randomUUID()
+  const operationId = randomUUID()
+  const origin = 'https://shop.example.test'
+  const calls = []
+  const backend = async (path, options) => {
+    calls.push({ path, options })
+    return Response.json({
+      data: {
+        orderId: id,
+        eventId: randomUUID(),
+        status: 'Cancelled',
+        revision: 1,
+        inventoryState: 'Released',
+        trackingNumber: null,
+      },
+      replayed: false,
+    })
+  }
+  const post = (body, headers = { origin }) =>
+    new Request(`${origin}/api/v1/admin/orders/${id}/actions`, {
+      method: 'POST',
+      headers: { ...headers, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  const input = { action: 'cancel', operationId, expectedRevision: 0, reason: 'Synthetic reason' }
+  assert.equal(
+    (
+      await handleV1(
+        post({ ...input, status: 'Paid' }),
+        ['admin', 'orders', id, 'actions'],
+        backend,
+      )
+    ).status,
+    400,
+  )
+  assert.equal(
+    (
+      await handleV1(
+        post({ ...input, trackingNumber: '20450000000001' }),
+        ['admin', 'orders', id, 'actions'],
+        backend,
+      )
+    ).status,
+    400,
+  )
+  assert.equal(
+    (
+      await handleV1(
+        post(input, { origin: 'https://other.example.test' }),
+        ['admin', 'orders', id, 'actions'],
+        backend,
+      )
+    ).status,
+    403,
+  )
+  const result = await handleV1(post(input), ['admin', 'orders', id, 'actions'], backend)
+  assert.equal(result.status, 200)
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].path, `/v1/admin/orders/${id}/actions`)
+  assert.deepEqual(calls[0].options.body, input)
 })
 
 test('C3.1 BFF keeps cart revision and rejects browser-priced writes', async () => {
