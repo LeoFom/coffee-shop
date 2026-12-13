@@ -155,7 +155,11 @@ async function main() {
     process.stdout.write('C4.2 browser → BFF → API order reads and transition PASS\n')
   } finally {
     await browser?.close()
-    if (orderIds.length) await prisma.order.deleteMany({ where: { id: { in: orderIds } } })
+    if (orderIds.length) {
+      await prisma.stockMovement.deleteMany({ where: { orderId: { in: orderIds } } })
+      await prisma.orderEvent.deleteMany({ where: { orderId: { in: orderIds } } })
+      await prisma.order.deleteMany({ where: { id: { in: orderIds } } })
+    }
     if (userIds.length) await prisma.user.deleteMany({ where: { id: { in: userIds } } })
     await prisma.$disconnect()
   }
