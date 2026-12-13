@@ -124,7 +124,7 @@ async function main() {
     assert.equal(await page.getByText('Total Spent').count(), 0)
     const dashboardText = await page.locator('body').innerText()
     assert.match(dashboardText, /23[,.]49\s*(?:\$|USD)/)
-    assert.match(dashboardText, /12[,.]34\s*(?:₴|UAH)/)
+    assert.match(dashboardText, /12[,.]34\s*(?:₴|UAH|грн)/)
     await page.goto('http://localhost:3000/dashboard?tab=orders')
     await page.getByRole('button', { name: 'Orders' }).waitFor()
     await page.getByText('Synthetic MODERN').waitFor()
