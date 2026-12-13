@@ -6,6 +6,11 @@ import {
   cartDTO,
   checkoutCreateInput,
   checkoutReceiptDTO,
+  adminOrderListQuery,
+  orderDetailResponse,
+  orderIdParam,
+  orderListQuery,
+  orderListResponse,
   adminProductQuery,
   productCreateInput,
   productIdParam,
@@ -83,6 +88,8 @@ export async function handleV1(
     | typeof cartDTO
     | typeof quoteDTO
     | typeof checkoutReceiptDTO
+    | typeof orderListResponse
+    | typeof orderDetailResponse
     | undefined
   try {
     const method = request.method as Method
@@ -112,6 +119,31 @@ export async function handleV1(
       if (url.search) return error(400, 'VALIDATION_FAILED', 'Unknown query field')
       path = `/v1/products/${id}`
       responseSchema = productResponse
+    } else if (
+      method === 'GET' &&
+      ((segments.length === 1 && segments[0] === 'orders') ||
+        (segments.length === 2 && segments[0] === 'admin' && segments[1] === 'orders'))
+    ) {
+      const params = Object.fromEntries(url.searchParams)
+      if ([...url.searchParams.keys()].length !== Object.keys(params).length)
+        return error(400, 'VALIDATION_FAILED', 'Duplicate query field')
+      const isAdmin = segments[0] === 'admin'
+      const query = isAdmin ? adminOrderListQuery.parse(params) : orderListQuery.parse(params)
+      const queryString = new URLSearchParams(
+        Object.entries(query).map(([key, value]) => [key, String(value)]),
+      )
+      path = `${isAdmin ? '/v1/admin/orders' : '/v1/orders'}?${queryString}`
+      responseSchema = orderListResponse
+    } else if (
+      method === 'GET' &&
+      ((segments.length === 2 && segments[0] === 'orders') ||
+        (segments.length === 3 && segments[0] === 'admin' && segments[1] === 'orders'))
+    ) {
+      if (url.search) return error(400, 'VALIDATION_FAILED', 'Unknown query field')
+      const isAdmin = segments[0] === 'admin'
+      const { id } = orderIdParam.parse({ id: segments[isAdmin ? 2 : 1] })
+      path = `${isAdmin ? '/v1/admin/orders' : '/v1/orders'}/${id}`
+      responseSchema = orderDetailResponse
     } else if (
       method === 'GET' &&
       segments.length === 3 &&

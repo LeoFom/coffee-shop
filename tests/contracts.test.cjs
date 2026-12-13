@@ -134,6 +134,104 @@ test('v1 BFF accepts only known routes, normalized queries and strict writes', a
   assert.equal((await handleV1(crossOrigin, ['profile', 'me'], backend)).status, 403)
 })
 
+test('C4.1 order reads validate queries, detail IDs, and upstream DTOs', async () => {
+  const id = randomUUID()
+  const summary = {
+    id,
+    orderNumber: 'SYN-1',
+    status: 'Pending',
+    currency: 'UAH',
+    totalMinor: 2349,
+    itemCount: 1,
+    paymentStatus: 'Pending',
+    placedAt: '2026-01-03T12:00:00.000Z',
+  }
+  const detail = {
+    ...summary,
+    subtotalMinor: 2349,
+    shippingMinor: 0,
+    discountMinor: 0,
+    items: [
+      {
+        id: randomUUID(),
+        productName: 'Synthetic coffee',
+        productSlug: 'synthetic-coffee',
+        sku: null,
+        weightGrams: null,
+        quantity: 1,
+        unitPriceMinor: 2349,
+        discountPercent: '0.00',
+        currency: 'UAH',
+      },
+    ],
+    contact: { email: 'synthetic@example.test', phone: null },
+    delivery: null,
+    payment: { method: 'Cash', status: 'Pending', amountMinor: 2349, paidAt: null },
+    events: [],
+  }
+  const calls = []
+  const backend = async (path) => {
+    calls.push(path)
+    return Response.json(
+      path.endsWith(`/${id}`)
+        ? { data: detail }
+        : { data: [summary], page: { number: 1, size: 20, total: 1 } },
+    )
+  }
+  const request = (path) => new Request(`https://shop.example.test${path}`)
+  const ownList = await handleV1(request('/api/v1/orders'), ['orders'], backend)
+  assert.equal(ownList.status, 200)
+  assert.equal(calls[0], '/v1/orders?page=1&pageSize=20')
+  const adminList = await handleV1(
+    request('/api/v1/admin/orders?status=Pending&dateFrom=2026-01-01'),
+    ['admin', 'orders'],
+    backend,
+  )
+  assert.equal(adminList.status, 200)
+  assert.match(calls[1], /^\/v1\/admin\/orders\?/)
+  assert.match(calls[1], /status=Pending/)
+  assert.equal(
+    (await handleV1(request(`/api/v1/orders/${id}`), ['orders', id], backend)).status,
+    200,
+  )
+  assert.equal(
+    (await handleV1(request(`/api/v1/admin/orders/${id}`), ['admin', 'orders', id], backend))
+      .status,
+    200,
+  )
+  const validCalls = calls.length
+  assert.equal(
+    (await handleV1(request('/api/v1/orders?status=Pending'), ['orders'], backend)).status,
+    400,
+  )
+  assert.equal(
+    (
+      await handleV1(
+        request('/api/v1/admin/orders?dateFrom=2026-01-03&dateTo=2026-01-01'),
+        ['admin', 'orders'],
+        backend,
+      )
+    ).status,
+    400,
+  )
+  assert.equal(
+    (await handleV1(request('/api/v1/orders?limit=999'), ['orders'], backend)).status,
+    400,
+  )
+  assert.equal(
+    (await handleV1(request('/api/v1/orders/invalid'), ['orders', 'invalid'], backend)).status,
+    400,
+  )
+  assert.equal(calls.length, validCalls)
+  const bad = await handleV1(request('/api/v1/orders'), ['orders'], async () =>
+    Response.json({
+      data: [{ ...summary, userId: randomUUID() }],
+      page: { number: 1, size: 20, total: 1 },
+    }),
+  )
+  assert.equal(bad.status, 502)
+})
+
 test('C3.1 BFF keeps cart revision and rejects browser-priced writes', async () => {
   const itemId = randomUUID()
   const cart = {
