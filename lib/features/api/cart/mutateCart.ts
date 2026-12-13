@@ -2,7 +2,7 @@
 
 import { fetchWithAuth } from '@/lib/auth/fetchWithAuth'
 import { cartDTO } from '@/lib/contracts/v1/schema'
-import { getCartSnapshot, toCartSnapshot } from './getCartItems'
+import { CartSnapshotError, getCartSnapshot, toCartSnapshot } from './getCartItems'
 import { setCartSnapshot } from '@/store/cart/cartSlice'
 import { store } from '@/store/store'
 
@@ -29,8 +29,10 @@ async function mutate(
         if (store.getState().cart.generation !== generation) return 'error'
         store.dispatch(setCartSnapshot(snapshot))
         revision = snapshot.revision
-      } catch {
-        return 'error'
+      } catch (error) {
+        return error instanceof CartSnapshotError && error.status === 401
+          ? 'unauthenticated'
+          : 'error'
       }
     }
     const response = await fetchWithAuth(path(revision), {

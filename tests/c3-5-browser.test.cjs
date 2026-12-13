@@ -92,6 +92,12 @@ async function main() {
     })
     productId = product.id
     browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--no-sandbox'] })
+    const guestContext = await browser.newContext()
+    const guestPage = await guestContext.newPage()
+    await guestPage.goto(`http://localhost:3000/shop/${productSlug}`)
+    await guestPage.getByRole('button', { name: 'Add to Cart' }).click()
+    await guestPage.waitForURL('**/auth/login')
+    await guestContext.close()
     const context = await browser.newContext()
     await context.addCookies([
       {
@@ -117,7 +123,7 @@ async function main() {
     await page.getByRole('link', { name: 'Тестове оформлення' }).click()
     await page.getByRole('heading', { name: 'Оформлення замовлення' }).waitFor()
     process.stdout.write(
-      'C3.5 order history, product description and staging cart navigation PASS\n',
+      'C3.5 order history, guest login routing, product description and staging cart navigation PASS\n',
     )
   } finally {
     await browser?.close()

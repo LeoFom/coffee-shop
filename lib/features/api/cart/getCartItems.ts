@@ -3,6 +3,13 @@ import type { CartItem } from '@/types/checkout.types'
 import { cartDTO, type CartDTO } from '@/lib/contracts/v1/schema'
 import { toLegacyProduct } from '@/lib/products/to-legacy-product'
 
+export class CartSnapshotError extends Error {
+  constructor(readonly status: number) {
+    super(`Cart unavailable: ${status}`)
+    this.name = 'CartSnapshotError'
+  }
+}
+
 export function toCartSnapshot(data: CartDTO): { items: CartItem[]; revision: number } {
   return {
     revision: data.revision,
@@ -23,7 +30,7 @@ export function toCartSnapshot(data: CartDTO): { items: CartItem[]; revision: nu
 
 export async function getCartSnapshot(): Promise<{ items: CartItem[]; revision: number }> {
   const response = await fetchWithAuth('/api/v1/cart')
-  if (!response.ok) throw new Error(`Cart unavailable: ${response.status}`)
+  if (!response.ok) throw new CartSnapshotError(response.status)
   const data: unknown = await response.json()
   return toCartSnapshot(cartDTO.parse(data))
 }
