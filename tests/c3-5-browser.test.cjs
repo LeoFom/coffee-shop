@@ -116,6 +116,18 @@ async function main() {
     assert.match(text, /23[,.]49\s*(?:\$|USD)/)
     assert.match(text, /12[,.]34\s*(?:₴|UAH)/)
     assert.equal(await prisma.order.count({ where: { userId } }), 2)
+    await page.goto('http://localhost:3000/dashboard')
+    await page.getByRole('heading', { name: 'Мій кабінет' }).waitFor()
+    assert.equal(await page.getByRole('button', { name: 'Products' }).count(), 0)
+    assert.equal(await page.getByRole('button', { name: 'Customers' }).count(), 0)
+    assert.equal(await page.getByRole('button', { name: 'Analytics' }).count(), 0)
+    assert.equal(await page.getByText('Total Spent').count(), 0)
+    const dashboardText = await page.locator('body').innerText()
+    assert.match(dashboardText, /23[,.]49\s*(?:\$|USD)/)
+    assert.match(dashboardText, /12[,.]34\s*(?:₴|UAH)/)
+    await page.goto('http://localhost:3000/dashboard?tab=orders')
+    await page.getByRole('button', { name: 'Orders' }).waitFor()
+    await page.getByText('Synthetic MODERN').waitFor()
     await page.goto(`http://localhost:3000/shop/${productSlug}`)
     await page.getByText(productDescription).waitFor()
     await page.getByRole('button', { name: 'Add to Cart' }).click()
@@ -123,7 +135,7 @@ async function main() {
     await page.getByRole('link', { name: 'Тестове оформлення' }).click()
     await page.getByRole('heading', { name: 'Оформлення замовлення' }).waitFor()
     process.stdout.write(
-      'C3.5 order history, guest login routing, product description and staging cart navigation PASS\n',
+      'C3.5 order history, customer dashboard, guest login routing, product description and staging cart navigation PASS\n',
     )
   } finally {
     await browser?.close()

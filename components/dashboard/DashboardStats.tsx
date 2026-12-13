@@ -1,28 +1,26 @@
-import Link from 'next/link';
-import type { Order } from '@/types/orders.types';
+import Link from 'next/link'
+import type { Order } from '@/types/orders.types'
+import { formatOrderMoney } from '@/lib/orders/format-money'
 
 export type DashboardOverviewStats = {
-  totalSpent: number;
-  totalOrders: number;
-  cartItemCount: number;
-  recentOrders: Order[];
-};
+  totalOrders: number
+  cartItemCount: number
+  recentOrders: Order[]
+}
 
 export default function DashboardStats({
-  totalSpent,
   totalOrders,
   cartItemCount,
   recentOrders,
 }: DashboardOverviewStats) {
   const stats = [
-    { label: 'Total Spent', value: `$${totalSpent.toFixed(2)}` },
     { label: 'Total Orders', value: String(totalOrders) },
     { label: 'Saved to Cart', value: String(cartItemCount) },
-  ];
+  ]
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {stats.map((stat) => (
           <div
             key={stat.label}
@@ -62,7 +60,7 @@ export default function DashboardStats({
                     </p>
                   </div>
                   <div className="text-xs text-brand-muted whitespace-nowrap">
-                    ${order.totalAmount.toFixed(2)}
+                    {formatOrderMoney(order.totalAmount, order.currency)}
                     {' · '}
                     {new Date(order.placedAt).toLocaleDateString('en-US', {
                       month: 'short',
@@ -76,5 +74,5 @@ export default function DashboardStats({
         </div>
       </div>
     </div>
-  );
+  )
 }

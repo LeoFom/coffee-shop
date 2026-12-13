@@ -22,8 +22,6 @@ export default async function AdminProductsPage({
     getCartCount(),
   ])
   const productsData = requireData(productsResult)
-  const totalSpent = orders.reduce((sum, order) => sum + order.totalAmount, 0)
-
   return (
     <DashboardPage
       productsData={productsData.data.map(toLegacyProduct)}
@@ -33,7 +31,6 @@ export default async function AdminProductsPage({
       initialTab="products"
       orders={orders}
       overview={{
-        totalSpent,
         totalOrders: orders.length,
         cartItemCount,
         recentOrders: orders.slice(0, 4),

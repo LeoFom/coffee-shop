@@ -5,7 +5,8 @@ import { getOrders } from '@/lib/features/api/orders/getOrders'
 import { getCartCount } from '@/lib/features/api/cart/getCartCount'
 import { requireData } from '@/lib/nodejs/result'
 
-async function Dashboard() {
+async function Dashboard({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab } = await searchParams
   const user = await requireUser('/dashboard')
   const isAdmin = user.role === 'Admin'
   const [productsResult, orders, cartItemCount] = await Promise.all([
@@ -15,15 +16,13 @@ async function Dashboard() {
   ])
   const productsData = productsResult ? requireData(productsResult) : []
 
-  const totalSpent = orders.reduce((sum, order) => sum + order.totalAmount, 0)
-
   return (
     <DashboardPage
       productsData={productsData ?? []}
       isAdmin={isAdmin}
+      initialTab={tab === 'orders' ? 'orders' : 'overview'}
       orders={orders}
       overview={{
-        totalSpent,
         totalOrders: orders.length,
         cartItemCount,
         recentOrders: orders.slice(0, 4),
