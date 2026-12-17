@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { Order } from '@/types/orders.types'
 import { formatOrderMoney } from '@/lib/orders/format-money'
+import { formatOrderDate, orderStatusLabels } from '@/lib/orders/status'
 
 export type DashboardOverviewStats = {
   totalOrders: number
@@ -14,8 +15,8 @@ export default function DashboardStats({
   recentOrders,
 }: DashboardOverviewStats) {
   const stats = [
-    { label: 'Total Orders', value: String(totalOrders) },
-    { label: 'Saved to Cart', value: String(cartItemCount) },
+    { label: 'Замовлень', value: String(totalOrders) },
+    { label: 'У кошику', value: String(cartItemCount) },
   ]
 
   return (
@@ -34,17 +35,17 @@ export default function DashboardStats({
 
       <div className="bg-white rounded-2xl border border-brand-brown/10 overflow-hidden shadow-sm">
         <div className="bg-card-sand px-6 py-4 border-b border-brand-brown/10 flex items-center justify-between">
-          <h3 className="font-serif font-bold text-brand-brown text-lg">Recent Orders</h3>
+          <h3 className="font-serif font-bold text-brand-brown text-lg">Останні замовлення</h3>
           <Link href="/orders" className="text-sm font-medium text-brand-brown hover:underline">
-            View all
+            Переглянути всі
           </Link>
         </div>
         <div className="p-6">
           {recentOrders.length === 0 ? (
             <p className="text-sm text-brand-muted">
-              No orders yet.{' '}
+              Поки немає замовлень.{' '}
               <Link href="/shop" className="text-brand-brown font-medium hover:underline">
-                Start shopping
+                Перейти до каталогу
               </Link>
             </p>
           ) : (
@@ -54,18 +55,20 @@ export default function DashboardStats({
                   <div className="w-2 h-2 rounded-full bg-brand-accent flex-shrink-0" />
                   <div className="flex-grow">
                     <p className="text-brand-text text-sm">
-                      <span className="font-medium">{order.orderNumber}</span>
+                      <Link
+                        href={`/orders/${order.id}`}
+                        className="font-medium underline underline-offset-4"
+                      >
+                        {order.orderNumber}
+                      </Link>
                       {' · '}
-                      {order.status}
+                      {orderStatusLabels[order.status]}
                     </p>
                   </div>
                   <div className="text-xs text-brand-muted whitespace-nowrap">
                     {formatOrderMoney(order.totalAmount, order.currency)}
                     {' · '}
-                    {new Date(order.placedAt).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                    })}
+                    {formatOrderDate(order.placedAt)}
                   </div>
                 </li>
               ))}

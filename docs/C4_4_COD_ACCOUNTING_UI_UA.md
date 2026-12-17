@@ -8,6 +8,6 @@
 
 ## Перевірки й відкриті пункти
 
-`tests/c4-4-cod-browser.test.cjs` на одноразовій PostgreSQL перевіряє доставку без оплати, ручне підтвердження, одну PaymentEvent, скасоване замовлення без надходження та підсумок у браузері. Парний CI pinned до API commit з контрактом SHA-256 у `lib/contracts/v1/contract-lock.json`. Локально перевірені TypeScript, ESLint, контракт, format gate і build; результати CI записуються після завершення запусків.
+`tests/c4-4-cod-browser.test.cjs` на одноразовій PostgreSQL перевірив доставку без оплати, ручне підтвердження, одну PaymentEvent, скасоване замовлення без надходження та підсумок у браузері. [Web CI](https://github.com/LeoFom/coffee-shop/actions/runs/50133248952) і [pair CI](https://github.com/LeoFom/coffee-shop/actions/runs/50133249139) успішні на `1db88c897777dd58a5d9b017a1d81dbc567269a0`. API pinned до `2b114f44cb92af519fa42f0ba4d022236741344e`; [API CI](https://github.com/LeoFom/fastify-prisma-app/actions/runs/50132463376) успішний. Локально перевірені TypeScript, ESLint, контракт і format gate. Локальний Next build не завершився через заблоковане завантаження Google Fonts; CI build пройшов. Локальний npm audit не отримав відповіді registry; CI audit пройшов.
 
 Живий HTTPS smoke на новому staging API ще потрібен. `dev`, production Render/Neon та реальні замовлення не змінювалися. Refund/storno, післявідправне повернення товару, звіряння фактичної виплати перевізником і реальна інтеграція Нової пошти залишаються окремими завданнями.

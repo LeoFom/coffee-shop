@@ -13,6 +13,7 @@ require.extensions['.ts'] = (module, filename) => {
 }
 
 const { safeReturnTo } = require('../lib/auth/return-to.ts')
+const { randomUUID } = require('node:crypto')
 const {
   fetchWithAuth,
   invalidateAuthFlight,
@@ -22,6 +23,8 @@ const {
 test('return path permits only private local destinations', () => {
   for (const path of ['/dashboard', '/dashboard/products', '/orders', '/profile', '/membership'])
     assert.equal(safeReturnTo(path), path)
+  const detail = `/orders/${randomUUID()}`
+  assert.equal(safeReturnTo(detail), detail)
   for (const path of [
     '//evil.test',
     'https://evil.test',
@@ -29,6 +32,8 @@ test('return path permits only private local destinations', () => {
     '/dashboard/../auth/login',
     '/dashboard\\evil',
     '/checkout',
+    '/orders/not-a-uuid',
+    `${detail}/../admin/orders`,
   ])
     assert.equal(safeReturnTo(path), '/dashboard')
 })

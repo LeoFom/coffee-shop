@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Order, OrderStatus } from '@/types/orders.types'
 import { formatOrderMoney } from '@/lib/orders/format-money'
+import { formatOrderDate, orderStatusLabels } from '@/lib/orders/status'
 
 const STATUS_STYLES: Record<OrderStatus, string> = {
   Pending: 'bg-brand-accent/20 text-brand-brown border-brand-accent',
@@ -15,7 +16,7 @@ const STATUS_STYLES: Record<OrderStatus, string> = {
 const StatusBadge = ({ status }: { status: OrderStatus }) => {
   return (
     <span className={`px-3 py-1 rounded-full text-xs font-bold border ${STATUS_STYLES[status]}`}>
-      {status}
+      {orderStatusLabels[status]}
     </span>
   )
 }
@@ -28,9 +29,9 @@ export default function OrdersList({ orders }: { orders: Order[] }) {
   if (orders.length === 0) {
     return (
       <div className="text-center py-12 bg-white rounded-2xl border border-brand-brown/10">
-        <p className="text-brand-muted mb-4">You haven&#39;t placed any orders yet.</p>
+        <p className="text-brand-muted mb-4">У вас поки немає замовлень.</p>
         <Link href="/shop" className="text-brand-brown font-medium hover:underline">
-          Start shopping
+          Перейти до каталогу
         </Link>
       </div>
     )
@@ -47,22 +48,21 @@ export default function OrdersList({ orders }: { orders: Order[] }) {
             <div className="flex items-center gap-6">
               <div>
                 <p className="text-xs text-brand-muted uppercase tracking-wider mb-1">
-                  Order Number
+                  Номер замовлення
                 </p>
-                <p className="font-medium text-brand-text">{order.orderNumber}</p>
+                <Link
+                  href={`/orders/${order.id}`}
+                  className="font-medium text-brand-text underline underline-offset-4"
+                >
+                  {order.orderNumber}
+                </Link>
               </div>
               <div>
-                <p className="text-xs text-brand-muted uppercase tracking-wider mb-1">Date</p>
-                <p className="font-medium text-brand-text">
-                  {new Date(order.placedAt).toLocaleDateString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}
-                </p>
+                <p className="text-xs text-brand-muted uppercase tracking-wider mb-1">Дата</p>
+                <p className="font-medium text-brand-text">{formatOrderDate(order.placedAt)}</p>
               </div>
               <div>
-                <p className="text-xs text-brand-muted uppercase tracking-wider mb-1">Total</p>
+                <p className="text-xs text-brand-muted uppercase tracking-wider mb-1">Сума</p>
                 <p className="font-bold text-brand-brown">
                   {formatOrderMoney(order.totalAmount, order.currency)}
                 </p>
@@ -88,7 +88,7 @@ export default function OrdersList({ orders }: { orders: Order[] }) {
                     </div>
                     <div>
                       <h4 className="font-serif font-bold text-brand-brown">{item.productName}</h4>
-                      <p className="text-sm text-brand-muted">Qty: {item.quantity}</p>
+                      <p className="text-sm text-brand-muted">Кількість: {item.quantity}</p>
                     </div>
                   </div>
                   <div className="text-right">
