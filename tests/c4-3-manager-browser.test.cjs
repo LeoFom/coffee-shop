@@ -149,7 +149,7 @@ async function main() {
     await page.getByRole('heading', { name: 'Замовлення' }).waitFor()
     await page.getByRole('link', { name: new RegExp(shippingOrder.orderNumber) }).waitFor()
     await page.getByRole('link', { name: new RegExp(cancelOrder.orderNumber) }).waitFor()
-    await page.getByRole('textbox', { name: 'Номер' }).fill(shippingOrder.orderNumber)
+    await page.getByLabel('Номер').fill(shippingOrder.orderNumber)
     await page.getByRole('button', { name: 'Застосувати' }).click()
     await page.getByRole('link', { name: new RegExp(shippingOrder.orderNumber) }).waitFor()
     assert.equal(
