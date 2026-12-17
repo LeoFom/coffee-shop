@@ -64,11 +64,17 @@ function DashboardPageContent({
     dispatch(setProducts(productsData))
   }, [productsData, dispatch])
 
-  const tabs = DASHBOARD_TABS.filter(
-    (tab) => tab.id === 'overview' || tab.id === 'orders' || (tab.id === 'products' && admin),
+  const tabs = DASHBOARD_TABS.filter((tab) =>
+    admin
+      ? tab.id === 'products' || tab.id === 'orders'
+      : tab.id === 'overview' || tab.id === 'orders',
   )
 
   const handleTabChange = (tabId: string) => {
+    if (tabId === 'orders' && admin) {
+      router.push('/admin/orders')
+      return
+    }
     if (tabId === 'products') {
       router.push('/dashboard/products')
       return
