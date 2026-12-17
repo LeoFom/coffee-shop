@@ -296,6 +296,67 @@ test('C4.2 BFF accepts only typed admin order actions and validates result', asy
   assert.deepEqual(calls[0].options.body, input)
 })
 
+test('C4.4 BFF validates COD receipt action and summary', async () => {
+  const id = randomUUID()
+  const origin = 'https://shop.example.test'
+  const calls = []
+  const backend = async (path, options) => {
+    calls.push({ path, options })
+    return path.endsWith('/summary')
+      ? Response.json({ data: { currency: 'UAH', count: 1, totalMinor: '2349' } })
+      : Response.json({
+          data: {
+            orderId: id,
+            eventId: randomUUID(),
+            status: 'Delivered',
+            revision: 4,
+            inventoryState: 'Committed',
+            trackingNumber: '20450000000002',
+          },
+          replayed: false,
+        })
+  }
+  const action = (body) =>
+    handleV1(
+      new Request(`${origin}/api/v1/admin/orders/${id}/actions`, {
+        method: 'POST',
+        headers: { origin, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+      ['admin', 'orders', id, 'actions'],
+      backend,
+    )
+  const input = {
+    action: 'confirmCodPayment',
+    operationId: randomUUID(),
+    expectedRevision: 3,
+    amountMinor: 2349,
+  }
+  assert.equal((await action({ ...input, amountMinor: undefined })).status, 400)
+  assert.equal((await action({ ...input, amountMinor: 23.49 })).status, 400)
+  assert.equal((await action({ ...input, paymentStatus: 'Paid' })).status, 400)
+  assert.equal((await action(input)).status, 200)
+  assert.deepEqual(calls[0].options.body, input)
+  const summary = await handleV1(
+    new Request(`${origin}/api/v1/admin/cod-receipts/summary`),
+    ['admin', 'cod-receipts', 'summary'],
+    backend,
+  )
+  assert.equal(summary.status, 200)
+  assert.equal((await summary.json()).data.totalMinor, '2349')
+  assert.equal(calls[1].path, '/v1/admin/cod-receipts/summary')
+  assert.equal(
+    (
+      await handleV1(
+        new Request(`${origin}/api/v1/admin/cod-receipts/summary?currency=USD`),
+        ['admin', 'cod-receipts', 'summary'],
+        backend,
+      )
+    ).status,
+    400,
+  )
+})
+
 test('C3.1 BFF keeps cart revision and rejects browser-priced writes', async () => {
   const itemId = randomUUID()
   const cart = {

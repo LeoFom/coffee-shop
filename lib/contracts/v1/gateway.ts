@@ -6,6 +6,7 @@ import {
   cartDTO,
   checkoutCreateInput,
   checkoutReceiptDTO,
+  codReceiptsSummaryResponse,
   adminOrderListQuery,
   orderDetailResponse,
   orderIdParam,
@@ -93,6 +94,7 @@ export async function handleV1(
     | typeof orderListResponse
     | typeof orderDetailResponse
     | typeof orderTransitionResponse
+    | typeof codReceiptsSummaryResponse
     | undefined
   try {
     const method = request.method as Method
@@ -122,6 +124,16 @@ export async function handleV1(
       if (url.search) return error(400, 'VALIDATION_FAILED', 'Unknown query field')
       path = `/v1/products/${id}`
       responseSchema = productResponse
+    } else if (
+      method === 'GET' &&
+      segments.length === 3 &&
+      segments[0] === 'admin' &&
+      segments[1] === 'cod-receipts' &&
+      segments[2] === 'summary'
+    ) {
+      if (url.search) return error(400, 'VALIDATION_FAILED', 'Unknown query field')
+      path = '/v1/admin/cod-receipts/summary'
+      responseSchema = codReceiptsSummaryResponse
     } else if (
       method === 'GET' &&
       ((segments.length === 1 && segments[0] === 'orders') ||

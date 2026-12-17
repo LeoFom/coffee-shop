@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { z } from 'zod'
 import { apiError, orderTransitionInput, orderTransitionResponse } from '@/lib/contracts/v1/schema'
 import { fetchWithAuth } from '@/lib/auth/fetchWithAuth'
+import { formatOrderMoney } from '@/lib/orders/format-money'
 
 type Action = z.infer<typeof orderTransitionInput>['action']
 type Attempt = z.infer<typeof orderTransitionInput>
@@ -14,21 +15,31 @@ const labels: Record<Action, string> = {
   cancel: 'Скасувати',
   ship: 'Позначити відправленим',
   deliver: 'Позначити доставленим',
+  confirmCodPayment: 'Підтвердити отримання оплати',
 }
 
 export default function OrderActions({
   orderId,
   revision,
   status,
+  paymentStatus,
+  paymentMethod,
+  currency,
+  totalMinor,
 }: {
   orderId: string
   revision: number
   status: string
+  paymentStatus: string | null
+  paymentMethod: string | null
+  currency: string
+  totalMinor: number
 }) {
   const router = useRouter()
   const [action, setAction] = useState<Action | null>(null)
   const [reason, setReason] = useState('')
   const [trackingNumber, setTrackingNumber] = useState('')
+  const [received, setReceived] = useState(false)
   const [attempt, setAttempt] = useState<Attempt | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -41,7 +52,13 @@ export default function OrderActions({
         ? ['ship', 'cancel']
         : status === 'Shipped'
           ? ['deliver']
-          : []
+          : status === 'Delivered' &&
+              paymentStatus === 'Pending' &&
+              paymentMethod === 'Cash' &&
+              currency === 'UAH' &&
+              totalMinor > 0
+            ? ['confirmCodPayment']
+            : []
 
   async function send(input: Attempt) {
     setBusy(true)
@@ -66,7 +83,11 @@ export default function OrderActions({
         setAttempt(null)
         setAction(null)
         setDone(true)
-        setMessage('Стан замовлення оновлено.')
+        setMessage(
+          input.action === 'confirmCodPayment'
+            ? 'Отримання повної оплати підтверджено.'
+            : 'Стан замовлення оновлено.',
+        )
         router.refresh()
       }
     } else if (response.status === 409) {
@@ -93,18 +114,25 @@ export default function OrderActions({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!action || busy || attempt || done) return
+    if (action === 'confirmCodPayment' && !received) {
+      setMessage('Підтвердьте, що гроші фактично надійшли магазину.')
+      return
+    }
     const input = orderTransitionInput.safeParse({
       action,
       operationId: crypto.randomUUID(),
       expectedRevision: revision,
       ...(action === 'cancel' ? { reason: reason.trim() } : {}),
       ...(action === 'ship' ? { trackingNumber: trackingNumber.trim() } : {}),
+      ...(action === 'confirmCodPayment' ? { amountMinor: totalMinor } : {}),
     })
     if (!input.success) {
       setMessage(
         action === 'cancel'
           ? 'Вкажіть причину щонайменше з 3 символів.'
-          : 'Номер ЕН має містити 14 цифр.',
+          : action === 'confirmCodPayment'
+            ? 'Сума оплати недоступна. Оновіть замовлення.'
+            : 'Номер ЕН має містити 14 цифр.',
       )
       return
     }
@@ -121,7 +149,7 @@ export default function OrderActions({
         Дії з замовленням
       </h2>
       {allowed.length === 0 ? (
-        <p className="mt-3 text-sm text-brand-muted">Для цього стану звичайних дій немає.</p>
+        <p className="mt-3 text-sm text-brand-muted">Доступних дій для цього замовлення немає.</p>
       ) : (
         <>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -132,6 +160,7 @@ export default function OrderActions({
                 disabled={busy || !!attempt || done}
                 onClick={() => {
                   setAction(option)
+                  setReceived(false)
                   setMessage('')
                 }}
                 className={`rounded-xl border px-4 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-brown disabled:opacity-50 ${action === option ? 'border-brand-brown bg-brand-brown text-white' : 'border-brand-brown/25 bg-white'}`}
@@ -171,6 +200,23 @@ export default function OrderActions({
                   />
                   <span className="mt-1 block font-normal text-brand-muted">
                     Введіть номер уже оформленої накладної.
+                  </span>
+                </label>
+              )}
+              {action === 'confirmCodPayment' && (
+                <label className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={received}
+                    disabled={busy || !!attempt || done}
+                    onChange={(event) => setReceived(event.target.checked)}
+                    className="mt-1"
+                  />
+                  <span>
+                    Підтверджую, що магазин фактично отримав повну суму{' '}
+                    <strong>{formatOrderMoney(totalMinor / 100, currency)}</strong>. Статус доставки
+                    сам собою не підтверджує оплату.
                   </span>
                 </label>
               )}

@@ -3,14 +3,14 @@ import type { Metadata } from 'next'
 import DashboardInput from '@/components/dashboard/ui/DashboardInput'
 import DashboardSelect from '@/components/dashboard/ui/DashboardSelect'
 import { adminOrderListQuery } from '@/lib/contracts/v1/schema'
-import { getAdminOrders } from '@/lib/orders/admin-data'
+import { getAdminOrders, getCodReceiptsSummary } from '@/lib/orders/admin-data'
 import {
   adminOrderHref,
   parseAdminOrderQuery,
   type OrderSearchParams,
 } from '@/lib/orders/admin-query'
 import { formatOrderDate, orderStatusLabels, paymentStatusLabels } from '@/lib/orders/status'
-import { formatOrderMoney } from '@/lib/orders/format-money'
+import { formatOrderMoney, formatUahMinorString } from '@/lib/orders/format-money'
 
 export const metadata: Metadata = { title: 'Керування замовленнями | Coffeo' }
 
@@ -20,7 +20,10 @@ export default async function AdminOrdersPage({
   searchParams: Promise<OrderSearchParams>
 }) {
   const query = parseAdminOrderQuery(await searchParams)
-  const result = query ? await getAdminOrders(query) : null
+  const [result, receipts] = await Promise.all([
+    query ? getAdminOrders(query) : Promise.resolve(null),
+    getCodReceiptsSummary(),
+  ])
   const page = result?.ok ? result.data.page : null
 
   return (
@@ -34,6 +37,27 @@ export default async function AdminOrdersPage({
         </div>
         {page && <p className="text-sm text-brand-muted">Знайдено: {page.total}</p>}
       </div>
+
+      <section
+        className="mb-7 rounded-2xl border border-brand-brown/15 bg-white p-5"
+        aria-label="Підтверджені COD-надходження"
+      >
+        <p className="text-sm text-brand-muted">Підтверджено отримано, COD</p>
+        {receipts.ok ? (
+          <>
+            <p className="mt-1 font-serif text-3xl font-semibold">
+              {formatUahMinorString(receipts.data.data.totalMinor)}
+            </p>
+            <p className="mt-1 text-xs text-brand-muted">
+              {receipts.data.data.count} підтверджених оплат · усі замовлення · до повернень
+            </p>
+          </>
+        ) : (
+          <p role="status" className="mt-2 text-sm text-brand-muted">
+            Підсумок оплат зараз недоступний. Оновіть сторінку пізніше.
+          </p>
+        )}
+      </section>
 
       <form
         action="/admin/orders"

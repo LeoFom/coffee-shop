@@ -96,7 +96,11 @@ export default async function AdminOrderDetailPage({
               <ol className="mt-4 space-y-3 border-l border-brand-brown/20 pl-4 text-sm">
                 {order.events.map((event, index) => (
                   <li key={`${event.createdAt}-${index}`}>
-                    <strong>{orderStatusLabels[event.toStatus]}</strong>
+                    <strong>
+                      {event.action === 'confirmCodPayment'
+                        ? 'Підтверджено отримання оплати'
+                        : orderStatusLabels[event.toStatus]}
+                    </strong>
                     <time dateTime={event.createdAt} className="ml-2 text-brand-muted">
                       {formatOrderDate(event.createdAt)}
                     </time>
@@ -153,12 +157,21 @@ export default async function AdminOrderDetailPage({
               {order.payment ? paymentStatusLabels[order.payment.status] : 'Немає даних про оплату'}
             </p>
             <p className="mt-1 text-brand-muted">Доставка не підтверджує отримання оплати.</p>
+            {order.payment?.paidAt && (
+              <p className="mt-2 text-brand-muted">
+                Отримано {formatOrderDate(order.payment.paidAt)}
+              </p>
+            )}
           </section>
           <OrderActions
             key={`${order.id}-${order.revision}`}
             orderId={order.id}
             revision={order.revision}
             status={order.status}
+            paymentStatus={order.payment?.status ?? null}
+            paymentMethod={order.payment?.method ?? null}
+            currency={order.currency}
+            totalMinor={order.totalMinor}
           />
         </aside>
       </div>
