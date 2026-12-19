@@ -151,6 +151,16 @@ export default async function CustomerOrderDetailPage({
                   <div>
                     <dt className="text-brand-muted">Номер накладної</dt>
                     <dd className="font-medium">{order.delivery.trackingNumber}</dd>
+                    <dd>
+                      <a
+                        href="https://tracking.novaposhta.ua/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-brand-brown underline underline-offset-2"
+                      >
+                        Відкрити трекінг Нової пошти
+                      </a>
+                    </dd>
                   </div>
                 )}
               </dl>

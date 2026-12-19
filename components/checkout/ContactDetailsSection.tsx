@@ -1,15 +1,15 @@
-import { CheckoutFormState } from '@/types/checkout.types';
+import { CheckoutFormState } from '@/types/checkout.types'
 
 interface Props {
-  data: CheckoutFormState['contact'];
-  onChange: (data: CheckoutFormState['contact']) => void;
-  errors?: Partial<Record<keyof CheckoutFormState['contact'], string>>;
+  data: CheckoutFormState['contact']
+  onChange: (data: CheckoutFormState['contact']) => void
+  errors?: Partial<Record<keyof CheckoutFormState['contact'], string>>
 }
 
 export default function ContactDetailsSection({ data, onChange, errors }: Props) {
   const update = (field: keyof CheckoutFormState['contact'], value: string) => {
-    onChange({ ...data, [field]: value });
-  };
+    onChange({ ...data, [field]: value })
+  }
 
   return (
     <section className="border border-brand-brown/10 rounded-2xl bg-white p-6 md:p-8">
@@ -17,8 +17,11 @@ export default function ContactDetailsSection({ data, onChange, errors }: Props)
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs text-brand-muted mb-1.5">Ім&apos;я *</label>
+          <label htmlFor="checkout-first-name" className="block text-xs text-brand-muted mb-1.5">
+            Ім&apos;я *
+          </label>
           <input
+            id="checkout-first-name"
             type="text"
             value={data.firstName}
             onChange={(e) => update('firstName', e.target.value)}
@@ -28,8 +31,11 @@ export default function ContactDetailsSection({ data, onChange, errors }: Props)
         </div>
 
         <div>
-          <label className="block text-xs text-brand-muted mb-1.5">Прізвище *</label>
+          <label htmlFor="checkout-last-name" className="block text-xs text-brand-muted mb-1.5">
+            Прізвище *
+          </label>
           <input
+            id="checkout-last-name"
             type="text"
             value={data.lastName}
             onChange={(e) => update('lastName', e.target.value)}
@@ -39,8 +45,11 @@ export default function ContactDetailsSection({ data, onChange, errors }: Props)
         </div>
 
         <div>
-          <label className="block text-xs text-brand-muted mb-1.5">Телефон *</label>
+          <label htmlFor="checkout-phone" className="block text-xs text-brand-muted mb-1.5">
+            Телефон *
+          </label>
           <input
+            id="checkout-phone"
             type="tel"
             placeholder="+380 XX XXX XX XX"
             value={data.phone}
@@ -51,8 +60,11 @@ export default function ContactDetailsSection({ data, onChange, errors }: Props)
         </div>
 
         <div>
-          <label className="block text-xs text-brand-muted mb-1.5">Email</label>
+          <label htmlFor="checkout-email" className="block text-xs text-brand-muted mb-1.5">
+            Email
+          </label>
           <input
+            id="checkout-email"
             type="email"
             value={data.email}
             onChange={(e) => update('email', e.target.value)}
@@ -62,5 +74,5 @@ export default function ContactDetailsSection({ data, onChange, errors }: Props)
         </div>
       </div>
     </section>
-  );
+  )
 }

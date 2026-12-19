@@ -1,15 +1,17 @@
-import { PaymentMethod } from '@/types/checkout.types';
+import { PaymentMethod } from '@/types/checkout.types'
 
 interface Props {
-  value: PaymentMethod;
-  onChange: (value: PaymentMethod) => void;
+  value: PaymentMethod
+  onChange: (value: PaymentMethod) => void
 }
 
 const PAYMENT_OPTIONS: { value: PaymentMethod; label: string; description: string }[] = [
-  { value: 'cash_on_delivery', label: 'Оплата при отриманні', description: 'Готівкою або карткою кур\'єру/у відділенні' },
-  { value: 'online', label: 'Онлайн оплата', description: 'Картою через безпечний платіжний сервіс' },
-  { value: 'card', label: 'На реквізити', description: 'Переказ на картку, підтвердження вручну' },
-];
+  {
+    value: 'cash_on_delivery',
+    label: 'Оплата при отриманні',
+    description: "Готівкою або карткою кур'єру/у відділенні",
+  },
+]
 
 export default function PaymentSection({ value, onChange }: Props) {
   return (
@@ -41,5 +43,5 @@ export default function PaymentSection({ value, onChange }: Props) {
         ))}
       </div>
     </section>
-  );
+  )
 }

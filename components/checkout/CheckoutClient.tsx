@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import MyContainer from '@/components/ui/MyContainer'
 import ContactDetailsSection from '@/components/checkout/ContactDetailsSection'
 import CommentSection from '@/components/checkout/CommentSection'
+import DeliverySection from '@/components/checkout/DeliverySection'
 import { fetchWithAuth } from '@/lib/auth/fetchWithAuth'
 import {
   apiError,
@@ -32,21 +33,10 @@ type Phase =
 type Lookup = 'found' | 'absent' | 'unavailable'
 type Attempt = { key: string; payload: CheckoutCreateInput }
 
-const testDelivery = {
-  method: 'np_warehouse' as const,
-  cityRef: 'synthetic-city',
-  warehouseRef: 'synthetic-warehouse',
-}
 const money = (minor: number) =>
   new Intl.NumberFormat('uk-UA', { style: 'currency', currency: 'UAH' }).format(minor / 100)
 
-export default function CheckoutClient({
-  userId,
-  testAdapterEnabled,
-}: {
-  userId: string
-  testAdapterEnabled: boolean
-}) {
+export default function CheckoutClient({ userId }: { userId: string }) {
   const router = useRouter()
   const dispatch = useDispatch()
   const [phase, setPhase] = useState<Phase>('checking')
@@ -114,10 +104,6 @@ export default function CheckoutClient({
   useEffect(() => {
     let active = true
     const initialize = async () => {
-      if (!testAdapterEnabled) {
-        setPhase('blocked')
-        return
-      }
       let stored
       try {
         stored = readPendingCheckout(sessionStorage, userId)
@@ -157,7 +143,7 @@ export default function CheckoutClient({
     return () => {
       active = false
     }
-  }, [loadCart, lookup, testAdapterEnabled, userId])
+  }, [loadCart, lookup, userId])
 
   const checkAgain = async () => {
     if (!pending || busyRef.current) return
@@ -176,7 +162,11 @@ export default function CheckoutClient({
   }
 
   const prepareQuote = async () => {
-    if (!testAdapterEnabled || busyRef.current) return
+    if (busyRef.current) return
+    if (!form.delivery.city?.cityRef || !form.delivery.warehouse?.ref) {
+      setMessage('Оберіть місто та доступне відділення або поштомат.')
+      return
+    }
     busyRef.current = true
     setPhase('quoting')
     setMessage('')
@@ -202,7 +192,14 @@ export default function CheckoutClient({
       const response = await fetchWithAuth('/api/v1/checkout/quotes', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ cartRevision: latestCart.revision, delivery: testDelivery }),
+        body: JSON.stringify({
+          cartRevision: latestCart.revision,
+          delivery: {
+            method: form.delivery.method,
+            cityRef: form.delivery.city.cityRef,
+            warehouseRef: form.delivery.warehouse.ref,
+          },
+        }),
       })
       if (!response.ok) throw new Error(`Quote unavailable: ${response.status}`)
       const nextQuote = quoteDTO.parse(await response.json())
@@ -271,7 +268,11 @@ export default function CheckoutClient({
         phone: phone.startsWith('380') ? `+${phone}` : phone,
         ...(form.contact.email.trim() ? { email: form.contact.email.trim() } : {}),
       },
-      delivery: testDelivery,
+      delivery: {
+        method: quote.delivery.method,
+        cityRef: quote.delivery.cityRef,
+        warehouseRef: quote.delivery.warehouseRef,
+      },
       paymentMethod: 'cash_on_delivery',
       ...(form.comment.trim() ? { comment: form.comment.trim() } : {}),
     })
@@ -310,140 +311,140 @@ export default function CheckoutClient({
         <h1 className="mb-4 font-serif text-4xl font-bold text-brand-brown">
           Оформлення замовлення
         </h1>
-        {!testAdapterEnabled ? (
-          <p role="status" className="rounded-2xl bg-white p-6 text-brand-brown">
-            Оформлення тимчасово недоступне до підключення перевірки доставки Новою поштою.
-          </p>
-        ) : (
-          <div className="grid gap-8 lg:grid-cols-[1fr_24rem]">
-            <div className="space-y-6">
-              {phase !== 'complete' ? (
-                <>
-                  <ContactDetailsSection
-                    data={form.contact}
-                    onChange={(contact) => setForm((current) => ({ ...current, contact }))}
-                  />
-                  <CommentSection
-                    value={form.comment}
-                    onChange={(comment) => setForm((current) => ({ ...current, comment }))}
-                  />
-                  <section className="rounded-2xl border border-brand-brown/10 bg-white p-6">
-                    <h2 className="mb-2 font-serif text-xl font-bold text-brand-brown">
-                      Доставка й оплата
-                    </h2>
-                    <p>Тестове відділення Нової пошти · Оплата при отриманні</p>
-                    <p className="mt-2 text-sm text-brand-muted">
-                      Доставку отримувач оплачує перевізнику окремо.
-                    </p>
-                  </section>
-                </>
-              ) : null}
-              {message ? (
-                <p
-                  role="status"
-                  aria-live="polite"
-                  className="rounded-xl bg-white p-4 text-brand-brown"
-                >
-                  {message}
+        <div className="grid gap-8 lg:grid-cols-[1fr_24rem]">
+          <div className="space-y-6">
+            {phase !== 'complete' ? (
+              <>
+                <ContactDetailsSection
+                  data={form.contact}
+                  onChange={(contact) => {
+                    setForm((current) => ({ ...current, contact }))
+                    if (phase === 'ready') {
+                      setQuote(null)
+                      setPhase('idle')
+                    }
+                  }}
+                />
+                <DeliverySection
+                  data={form.delivery}
+                  onChange={(delivery) => {
+                    setForm((current) => ({ ...current, delivery }))
+                    setQuote(null)
+                    if (phase === 'ready') setPhase('idle')
+                  }}
+                />
+                <CommentSection
+                  value={form.comment}
+                  onChange={(comment) => setForm((current) => ({ ...current, comment }))}
+                />
+                <p className="rounded-2xl bg-white p-4 text-sm text-brand-brown">
+                  Оплата товарів при отриманні. Доставка сплачується Новій пошті окремо.
                 </p>
-              ) : null}
-              {phase === 'unknown' && pending ? (
-                <div className="flex flex-wrap gap-3">
+              </>
+            ) : null}
+            {message ? (
+              <p
+                role="status"
+                aria-live="polite"
+                className="rounded-xl bg-white p-4 text-brand-brown"
+              >
+                {message}
+              </p>
+            ) : null}
+            {phase === 'unknown' && pending ? (
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  data-testid="checkout-check-status"
+                  onClick={() => void checkAgain()}
+                  className="rounded-xl border border-brand-brown px-4 py-3"
+                >
+                  Перевірити статус
+                </button>
+                {canRetrySame ? (
                   <button
                     type="button"
-                    data-testid="checkout-check-status"
-                    onClick={() => void checkAgain()}
-                    className="rounded-xl border border-brand-brown px-4 py-3"
+                    data-testid="checkout-retry-same"
+                    onClick={() => void retrySame()}
+                    className="rounded-xl bg-brand-brown px-4 py-3 text-white"
                   >
-                    Перевірити статус
+                    Повторити той самий запит
                   </button>
-                  {canRetrySame ? (
-                    <button
-                      type="button"
-                      data-testid="checkout-retry-same"
-                      onClick={() => void retrySame()}
-                      className="rounded-xl bg-brand-brown px-4 py-3 text-white"
-                    >
-                      Повторити той самий запит
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      data-testid="checkout-prepare-repeat"
-                      onClick={() => void prepareQuote()}
-                      className="rounded-xl bg-brand-brown px-4 py-3 text-white"
-                    >
-                      Підготувати повтор із тим самим ключем
-                    </button>
-                  )}
-                </div>
-              ) : null}
-            </div>
-            <aside className="h-fit rounded-2xl border border-brand-brown/10 bg-white p-6">
-              <h2 className="mb-5 font-serif text-xl font-bold text-brand-brown">
-                Ваше замовлення
-              </h2>
-              {receipt ? (
-                <div data-testid="checkout-receipt" className="space-y-2">
-                  <p>
-                    Номер: <strong>{receipt.orderNumber}</strong>
-                  </p>
-                  <p>
-                    Разом: <strong>{money(receipt.totalMinor)}</strong>
-                  </p>
-                  <p>Оплата при отриманні</p>
-                </div>
-              ) : (
-                <>
-                  <ul className="mb-4 space-y-2 text-sm">
-                    {(quote?.items ?? cart?.items ?? []).map((item) => (
-                      <li key={item.productId} className="flex justify-between gap-3">
-                        <span>
-                          {'productName' in item ? item.productName : item.product?.name} ×{' '}
-                          {item.quantity}
-                        </span>
-                        <span>
-                          {money(
-                            'lineTotalMinor' in item
-                              ? item.lineTotalMinor
-                              : item.unitPriceMinor * item.quantity,
-                          )}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mb-4 font-bold">
-                    Разом: {quote ? money(quote.totalMinor) : 'Потрібне актуальне підтвердження'}
-                  </p>
-                  {phase === 'idle' ? (
-                    <button
-                      type="button"
-                      data-testid="checkout-quote"
-                      onClick={() => void prepareQuote()}
-                      disabled={!cart?.items.length}
-                      className="w-full rounded-xl bg-brand-brown px-4 py-3 text-white disabled:opacity-50"
-                    >
-                      Отримати актуальну суму
-                    </button>
-                  ) : null}
-                  {phase === 'ready' ? (
-                    <button
-                      type="button"
-                      data-testid="checkout-submit"
-                      onClick={() => void submit()}
-                      className="w-full rounded-xl bg-brand-brown px-4 py-3 text-white"
-                    >
-                      Підтвердити замовлення
-                    </button>
-                  ) : null}
-                  {phase === 'checking' || phase === 'quoting' || phase === 'submitting' ? (
-                    <p role="status">Перевіряємо замовлення…</p>
-                  ) : null}
-                </>
-              )}
-            </aside>
+                ) : (
+                  <button
+                    type="button"
+                    data-testid="checkout-prepare-repeat"
+                    onClick={() => void prepareQuote()}
+                    className="rounded-xl bg-brand-brown px-4 py-3 text-white"
+                  >
+                    Підготувати повтор із тим самим ключем
+                  </button>
+                )}
+              </div>
+            ) : null}
           </div>
-        )}
+          <aside className="h-fit rounded-2xl border border-brand-brown/10 bg-white p-6">
+            <h2 className="mb-5 font-serif text-xl font-bold text-brand-brown">Ваше замовлення</h2>
+            {receipt ? (
+              <div data-testid="checkout-receipt" className="space-y-2">
+                <p>
+                  Номер: <strong>{receipt.orderNumber}</strong>
+                </p>
+                <p>
+                  Разом: <strong>{money(receipt.totalMinor)}</strong>
+                </p>
+                <p>Оплата при отриманні</p>
+              </div>
+            ) : (
+              <>
+                <ul className="mb-4 space-y-2 text-sm">
+                  {(quote?.items ?? cart?.items ?? []).map((item) => (
+                    <li key={item.productId} className="flex justify-between gap-3">
+                      <span>
+                        {'productName' in item ? item.productName : item.product?.name} ×{' '}
+                        {item.quantity}
+                      </span>
+                      <span>
+                        {money(
+                          'lineTotalMinor' in item
+                            ? item.lineTotalMinor
+                            : item.unitPriceMinor * item.quantity,
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mb-4 font-bold">
+                  Разом: {quote ? money(quote.totalMinor) : 'Потрібне актуальне підтвердження'}
+                </p>
+                {phase === 'idle' ? (
+                  <button
+                    type="button"
+                    data-testid="checkout-quote"
+                    onClick={() => void prepareQuote()}
+                    disabled={!cart?.items.length}
+                    className="w-full rounded-xl bg-brand-brown px-4 py-3 text-white disabled:opacity-50"
+                  >
+                    Отримати актуальну суму
+                  </button>
+                ) : null}
+                {phase === 'ready' ? (
+                  <button
+                    type="button"
+                    data-testid="checkout-submit"
+                    onClick={() => void submit()}
+                    className="w-full rounded-xl bg-brand-brown px-4 py-3 text-white"
+                  >
+                    Підтвердити замовлення
+                  </button>
+                ) : null}
+                {phase === 'checking' || phase === 'quoting' || phase === 'submitting' ? (
+                  <p role="status">Перевіряємо замовлення…</p>
+                ) : null}
+              </>
+            )}
+          </aside>
+        </div>
       </MyContainer>
     </main>
   )

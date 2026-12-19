@@ -26,6 +26,8 @@ import {
   profileResponse,
   quoteDTO,
   quoteRequest,
+  deliveryCitiesResponse,
+  deliveryWarehousesResponse,
   reservedCartWrite,
   stockAdjustmentInput,
   stockAdjustmentResponse,
@@ -95,12 +97,33 @@ export async function handleV1(
     | typeof orderDetailResponse
     | typeof orderTransitionResponse
     | typeof codReceiptsSummaryResponse
+    | typeof deliveryCitiesResponse
+    | typeof deliveryWarehousesResponse
     | undefined
   try {
     const method = request.method as Method
     if (!['GET', 'POST', 'PATCH', 'DELETE'].includes(method))
       return error(405, 'METHOD_NOT_ALLOWED', 'Method not allowed')
-    if (method === 'GET' && segments.length === 1 && segments[0] === 'products') {
+    if (method === 'GET' && segments.length === 2 && segments[0] === 'delivery') {
+      const params = Object.fromEntries(url.searchParams)
+      if ([...url.searchParams.keys()].length !== Object.keys(params).length)
+        return error(400, 'VALIDATION_FAILED', 'Duplicate query field')
+      if (segments[1] === 'cities') {
+        const { query } = z.strictObject({ query: z.string().trim().min(2).max(100) }).parse(params)
+        path = `/v1/delivery/cities?${new URLSearchParams({ query })}`
+        responseSchema = deliveryCitiesResponse
+      } else if (segments[1] === 'warehouses') {
+        const query = z
+          .strictObject({
+            cityRef: z.string().trim().min(1).max(100),
+            method: z.enum(['np_warehouse', 'np_postomat']),
+            query: z.string().trim().max(100).optional(),
+          })
+          .parse(params)
+        path = `/v1/delivery/warehouses?${new URLSearchParams(query)}`
+        responseSchema = deliveryWarehousesResponse
+      } else return error(404, 'NOT_FOUND', 'Route not found')
+    } else if (method === 'GET' && segments.length === 1 && segments[0] === 'products') {
       const params = Object.fromEntries(url.searchParams)
       if ([...url.searchParams.keys()].length !== Object.keys(params).length)
         return error(400, 'VALIDATION_FAILED', 'Duplicate query field')

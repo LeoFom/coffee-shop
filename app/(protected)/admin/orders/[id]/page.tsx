@@ -145,6 +145,16 @@ export default async function AdminOrderDetailPage({
                     <div>
                       <dt className="text-brand-muted">Номер ЕН</dt>
                       <dd>{order.delivery.trackingNumber}</dd>
+                      <dd>
+                        <a
+                          href="https://tracking.novaposhta.ua/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-brand-brown underline underline-offset-2"
+                        >
+                          Відкрити трекінг Нової пошти
+                        </a>
+                      </dd>
                     </div>
                   )}
                 </>
