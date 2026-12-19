@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: LeoFom/fastify-prisma-app
-          ref: 5fa58d5d1430eae3224e5f0c71272e2f67946a8e
+          ref: de82a8599bbd308e9d7ce1181c1ca2061ef0d130
           path: api
       - uses: actions/setup-node@v4
         with:
