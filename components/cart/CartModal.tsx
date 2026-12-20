@@ -7,14 +7,15 @@ import ProductPhoto from '@/components/shop/ProductPhoto'
 import { useRouter } from 'next/navigation'
 import { removeCartItem, setCartItemQuantity } from '@/lib/features/api/cart/mutateCart'
 import { toast } from 'sonner'
+import type { CheckoutMode } from '@/lib/checkout/mode'
 
 interface CartModalProps {
   isOpen: boolean
   onClose: () => void
-  testCheckoutEnabled: boolean
+  checkoutMode: CheckoutMode
 }
 
-export default function CartModal({ isOpen, onClose, testCheckoutEnabled }: CartModalProps) {
+export default function CartModal({ isOpen, onClose, checkoutMode }: CartModalProps) {
   const cartItems = useSelector(cartSelectors.getCartItems)
   const router = useRouter()
   const [busy, setBusy] = useState(false)
@@ -148,21 +149,23 @@ export default function CartModal({ isOpen, onClose, testCheckoutEnabled }: Cart
                 {money(totalPrice)}
               </span>
             </div>
-            {testCheckoutEnabled ? (
+            {checkoutMode !== 'disabled' ? (
               <>
                 <Link
                   href="/checkout"
                   onClick={onClose}
                   className="block rounded-xl bg-brand-brown px-4 py-3 text-center font-semibold text-white"
                 >
-                  Тестове оформлення
+                  {checkoutMode === 'test' ? 'Тестове оформлення' : 'Оформити замовлення'}
                 </Link>
-                <p className="mt-2 text-sm text-brand-muted">Лише синтетичні дані.</p>
+                <p className="mt-2 text-sm text-brand-muted">
+                  {checkoutMode === 'test'
+                    ? 'Лише синтетичні дані.'
+                    : 'Оплата товарів при отриманні. Доставка сплачується Новій пошті окремо.'}
+                </p>
               </>
             ) : (
-              <p className="text-sm text-brand-muted">
-                Checkout will open after stock reservation and order recovery are ready.
-              </p>
+              <p className="text-sm text-brand-muted">Оформлення замовлень тимчасово недоступне.</p>
             )}
           </div>
         )}

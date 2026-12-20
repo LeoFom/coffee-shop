@@ -9,8 +9,9 @@ import { useContext, useState } from 'react'
 import { cartSelectors } from '@/store/cart/cartSelectors'
 import { AuthContext } from '@/components/providers/AuthProvider'
 import { LogoutButton } from '@/components/logout-button'
+import type { CheckoutMode } from '@/lib/checkout/mode'
 
-export default function Header({ testCheckoutEnabled }: { testCheckoutEnabled: boolean }) {
+export default function Header({ checkoutMode }: { checkoutMode: CheckoutMode }) {
   const [isCartOpen, setIsCartOpen] = useState(false)
   const auth = useContext(AuthContext)
   const cartItemsCount = useSelector(cartSelectors.getCartItemsCount)
@@ -97,7 +98,7 @@ export default function Header({ testCheckoutEnabled }: { testCheckoutEnabled: b
       <CartModal
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
-        testCheckoutEnabled={testCheckoutEnabled}
+        checkoutMode={checkoutMode}
       />
     </>
   )

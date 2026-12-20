@@ -1,7 +1,7 @@
 name: Verify C5 delivery checkout pair
 on:
   push:
-    branches: [codex/c5-delivery-checkout-ui]
+    branches: [codex/c5-delivery-checkout-ui, codex/c5-production-checkout-gate]
 permissions:
   contents: read
 jobs:
@@ -17,6 +17,7 @@ jobs:
       COOKIE_SECRET: ci-only-cookie-secret-000000000000000000000
       INTERNAL_API_KEY: ci-only-internal-key-0000000000000000000000
       API_URL: http://127.0.0.1:3001
+      COFFEO_TEST_CHECKOUT_UI: '1'
     services:
       postgres:
         image: postgres:17-alpine

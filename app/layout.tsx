@@ -7,6 +7,7 @@ import StoreProvider from '@/store/StoreProvider'
 import { AuthProvider } from '@/components/providers/AuthProvider'
 import { getUser } from '@/lib/auth/getUser'
 import { Toaster } from 'sonner'
+import { getCheckoutMode } from '@/lib/checkout/mode'
 
 const defaultUrl = process.env.VERCEL_URL
   ? `https://${process.env.VERCEL_URL}`
@@ -42,7 +43,7 @@ export default async function RootLayout({
       >
         <StoreProvider>
           <AuthProvider initialUser={auth.kind === 'authenticated' ? auth.user : null}>
-            <Header testCheckoutEnabled={process.env.COFFEO_TEST_CHECKOUT_UI === '1'} />
+            <Header checkoutMode={getCheckoutMode()} />
             <div className={'pt-[96px]'}>{children}</div>
             <Toaster
               position="top-right"
